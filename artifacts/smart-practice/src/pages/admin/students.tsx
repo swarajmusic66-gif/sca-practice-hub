@@ -10,8 +10,11 @@ import {
   Trash2, 
   MoreHorizontal,
   Users,
-  Key
+  Key,
+  Printer,
+  Download
 } from "lucide-react";
+import { Link, useLocation } from "wouter";
 import { 
   useListStudents, 
   useCreateStudent, 
@@ -19,11 +22,14 @@ import {
   useDeleteStudent,
   useListCourses,
   getListStudentsQueryKey,
-  Student
+  Student,
+  StudentCredential
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { AdminLayout } from "@/components/layout/admin-layout";
+import { MultiAddDialog } from "@/components/multi-add-dialog";
+import { CredentialsDialog } from "@/components/credentials-dialog";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,13 +82,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 const studentSchema = z.object({
   fullName: z.string().min(3, "Full name is required"),
-  mobile: z.string().min(10, "Valid mobile required"),
+  mobile: z.string().min(10, "Valid mobile required").or(z.literal("")),
   email: z.string().email().optional().or(z.literal("")),
   dateOfBirth: z.string().optional().or(z.literal("")),
   gender: z.string().optional(),
   address: z.string().optional(),
   courseId: z.coerce.number().min(1, "Course selection is required"),
-  batch: z.string().min(1, "Batch is required"),
+  batch: z.string(),
   trainer: z.string().optional(),
   admissionDate: z.string().min(1, "Admission date is required"),
   courseDuration: z.string().optional(),
@@ -96,6 +102,9 @@ export default function AdminStudents() {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [courseFilter, setCourseFilter] = useState("all");
+  const [, setLocation] = useLocation();
+  const [isMultiOpen, setIsMultiOpen] = useState(false);
+  const [newCredentials, setNewCredentials] = useState<StudentCredential[] | null>(null);
   
   // Modals state
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -118,6 +127,7 @@ export default function AdminStudents() {
           title: "Student registered successfully", 
           description: `Generated ID: ${data.studentId}`
         });
+        setNewCredentials([data]);
         queryClient.invalidateQueries({ queryKey: getListStudentsQueryKey() });
         setIsFormOpen(false);
         form.reset();
@@ -219,7 +229,7 @@ export default function AdminStudents() {
     if (editingStudent) {
       updateMutation.mutate({ id: editingStudent.id, data: cleanData });
     } else {
-      createMutation.mutate({ data: cleanData });
+      createMutation.mutate({ data: { fullName: data.fullName, courseId: data.courseId } });
     }
   };
 
@@ -251,15 +261,24 @@ export default function AdminStudents() {
             <p className="text-muted-foreground mt-1">Manage enrollments and student profiles.</p>
           </div>
           
-          <Button 
-            onClick={() => {
-              setEditingStudent(null);
-              setIsFormOpen(true);
-            }} 
-            className="shrink-0 shadow-md"
-          >
-            <Plus className="h-4 w-4 mr-2" /> Register Student
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {/* The sidebar is hidden on small screens */}
+            <Button variant="outline" asChild className="md:hidden">
+              <Link href="/admin/credentials"><Key className="h-4 w-4 mr-2" /> Student Credentials</Link>
+            </Button>
+            <Button variant="outline" onClick={() => setIsMultiOpen(true)} className="shrink-0">
+              <Users className="h-4 w-4 mr-2" /> Multi Add Students
+            </Button>
+            <Button 
+              onClick={() => {
+                setEditingStudent(null);
+                setIsFormOpen(true);
+              }} 
+              className="shrink-0 shadow-md"
+            >
+              <Plus className="h-4 w-4 mr-2" /> Register Student
+            </Button>
+          </div>
         </div>
 
         <Card className="shadow-sm border-t-4 border-t-primary">
@@ -350,6 +369,12 @@ export default function AdminStudents() {
                               <DropdownMenuItem onClick={() => handleEdit(student)}>
                                 <Edit className="mr-2 h-4 w-4" /> Edit Profile
                               </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => setLocation(`/admin/certificate/${student.id}?print`)}>
+                                <Printer className="mr-2 h-4 w-4" /> Print Certificate
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => setLocation(`/admin/certificate/${student.id}?print`)}>
+                                <Download className="mr-2 h-4 w-4" /> Save as PDF
+                              </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem 
                                 onClick={() => handleDelete(student)}
@@ -384,13 +409,13 @@ export default function AdminStudents() {
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
                 
                 <div className="space-y-4 border rounded-lg p-4 bg-muted/10">
-                  <h4 className="font-semibold text-sm border-b pb-2">Personal Information</h4>
+                  {editingStudent && <h4 className="font-semibold text-sm border-b pb-2">Personal Information</h4>}
                   <FormField
                     control={form.control as any}
                     name="fullName"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Full Name *</FormLabel>
+                        <FormLabel>{editingStudent ? "Full Name *" : "Student Name *"}</FormLabel>
                         <FormControl>
                           <Input placeholder="Last Name First Name Middle Name" {...field} />
                         </FormControl>
@@ -399,13 +424,14 @@ export default function AdminStudents() {
                     )}
                   />
 
+                  {editingStudent && (<>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
                       control={form.control as any}
                       name="mobile"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Mobile Number *</FormLabel>
+                          <FormLabel>Mobile Number</FormLabel>
                           <FormControl>
                             <Input placeholder="10 digit number" {...field} />
                           </FormControl>
@@ -465,17 +491,18 @@ export default function AdminStudents() {
                       )}
                     />
                   </div>
+                  </>)}
                 </div>
 
                 <div className="space-y-4 border rounded-lg p-4 bg-muted/10">
-                  <h4 className="font-semibold text-sm border-b pb-2">Academic Information</h4>
+                  {editingStudent && <h4 className="font-semibold text-sm border-b pb-2">Academic Information</h4>}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
                       control={form.control as any}
                       name="courseId"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Course *</FormLabel>
+                          <FormLabel>{editingStudent ? "Course *" : "Course Name *"}</FormLabel>
                           <Select 
                             onValueChange={(val) => field.onChange(parseInt(val))} 
                             defaultValue={field.value ? field.value.toString() : ""}
@@ -496,28 +523,29 @@ export default function AdminStudents() {
                         </FormItem>
                       )}
                     />
-                    <FormField
+                    {editingStudent && <FormField
                       control={form.control as any}
                       name="batch"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Batch Time *</FormLabel>
+                          <FormLabel>Batch Time</FormLabel>
                           <FormControl>
                             <Input placeholder="e.g. 8:00 AM - 10:00 AM" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
-                    />
+                    />}
                   </div>
 
+                  {editingStudent && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
                       control={form.control as any}
                       name="admissionDate"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Admission Date *</FormLabel>
+                          <FormLabel>Admission Date</FormLabel>
                           <FormControl>
                             <Input type="date" {...field} />
                           </FormControl>
@@ -539,8 +567,10 @@ export default function AdminStudents() {
                       )}
                     />
                   </div>
+                  )}
                 </div>
 
+                {editingStudent && (
                 <div className="space-y-4 border rounded-lg p-4 bg-muted/10">
                   <h4 className="font-semibold text-sm border-b pb-2 flex items-center gap-2">
                     <Key className="h-4 w-4" /> Authentication
@@ -550,20 +580,21 @@ export default function AdminStudents() {
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>{editingStudent ? "Reset Password (Optional)" : "Login Password *"}</FormLabel>
+                        <FormLabel>Reset Password (Optional)</FormLabel>
                         <FormControl>
                           <Input 
                             type="password" 
-                            placeholder={editingStudent ? "Leave blank to keep current" : "Set initial password"} 
+                            placeholder="Leave blank to keep current" 
                             {...field} 
                           />
                         </FormControl>
-                        {editingStudent && <p className="text-xs text-muted-foreground mt-1">Only fill this if the student needs a password reset.</p>}
+                        <p className="text-xs text-muted-foreground mt-1">Only fill this if the student needs a password reset.</p>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
                 </div>
+                )}
 
                 <DialogFooter className="pt-4 sticky bottom-0 bg-background pb-2">
                   <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)}>
@@ -577,6 +608,9 @@ export default function AdminStudents() {
             </Form>
           </DialogContent>
         </Dialog>
+
+        <MultiAddDialog open={isMultiOpen} onOpenChange={setIsMultiOpen} courses={courses} onCreated={setNewCredentials} />
+        <CredentialsDialog credentials={newCredentials} onClose={() => setNewCredentials(null)} />
 
         {/* Delete Confirmation Dialog */}
         <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>

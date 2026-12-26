@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { BookOpen, Users, HelpCircle, LogOut, LayoutDashboard, Monitor } from "lucide-react";
+import { BookOpen, Users, HelpCircle, LogOut, LayoutDashboard, Monitor, Key } from "lucide-react";
 import { useGetMe, useLogout, getGetMeQueryKey } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -53,6 +53,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
     { href: "/admin/courses", icon: BookOpen, label: "Courses" },
     { href: "/admin/students", icon: Users, label: "Students" },
     { href: "/admin/questions", icon: HelpCircle, label: "Question Bank" },
+    { href: "/admin/credentials", icon: Key, label: "Student Credentials" },
   ];
 
   return (

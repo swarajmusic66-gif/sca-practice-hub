@@ -227,15 +227,15 @@ export const ListStudentsResponse = zod.array(ListStudentsResponseItem)
  */
 export const CreateStudentBody = zod.object({
   "fullName": zod.string(),
-  "mobile": zod.string(),
+  "mobile": zod.string().optional(),
   "email": zod.string().optional(),
   "dateOfBirth": zod.string().optional(),
   "gender": zod.string().optional(),
   "address": zod.string().optional(),
   "courseId": zod.number(),
-  "batch": zod.string(),
+  "batch": zod.string().optional(),
   "trainer": zod.string().optional(),
-  "admissionDate": zod.string(),
+  "admissionDate": zod.string().optional(),
   "courseDuration": zod.string().optional(),
   "password": zod.string().optional()
 })
@@ -256,7 +256,9 @@ export const CreateStudentResponse = zod.object({
   "admissionDate": zod.string(),
   "courseDuration": zod.string().nullish(),
   "createdAt": zod.coerce.date()
-})
+}).and(zod.object({
+  "password": zod.string()
+}))
 
 
 /**
@@ -335,6 +337,85 @@ export const DeleteStudentParams = zod.object({
 
 export const DeleteStudentResponse = zod.object({
   "success": zod.boolean()
+})
+
+
+/**
+ * @summary Register several students at once (admin)
+ */
+export const bulkCreateStudentsBodyStudentsMax = 100;
+
+
+
+export const BulkCreateStudentsBody = zod.object({
+  "students": zod.array(zod.object({
+  "fullName": zod.string(),
+  "courseId": zod.number()
+})).min(1).max(bulkCreateStudentsBodyStudentsMax)
+})
+
+export const BulkCreateStudentsResponseItem = zod.object({
+  "id": zod.number(),
+  "studentId": zod.string(),
+  "fullName": zod.string(),
+  "courseName": zod.string(),
+  "password": zod.string()
+})
+export const BulkCreateStudentsResponse = zod.array(BulkCreateStudentsResponseItem)
+
+
+/**
+ * @summary Student logins with viewable passwords (admin)
+ */
+export const ListStudentCredentialsResponseItem = zod.object({
+  "id": zod.number(),
+  "studentId": zod.string(),
+  "fullName": zod.string(),
+  "courseName": zod.string(),
+  "password": zod.string().nullable()
+})
+export const ListStudentCredentialsResponse = zod.array(ListStudentCredentialsResponseItem)
+
+
+/**
+ * @summary The logged-in student's own certificate
+ */
+export const GetMyCertificateResponse = zod.object({
+  "fullName": zod.string(),
+  "courseName": zod.string(),
+  "percentage": zod.number(),
+  "completedAt": zod.string()
+})
+
+
+/**
+ * @summary Generate a new password for a student (admin)
+ */
+export const ResetStudentPasswordParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ResetStudentPasswordResponse = zod.object({
+  "id": zod.number(),
+  "studentId": zod.string(),
+  "fullName": zod.string(),
+  "courseName": zod.string(),
+  "password": zod.string()
+})
+
+
+/**
+ * @summary Certificate data from the best completed test (admin)
+ */
+export const GetStudentCertificateParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetStudentCertificateResponse = zod.object({
+  "fullName": zod.string(),
+  "courseName": zod.string(),
+  "percentage": zod.number(),
+  "completedAt": zod.string()
 })
 
 

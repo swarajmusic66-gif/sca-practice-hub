@@ -268,7 +268,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Student"
+                $ref: "#/components/schemas/CreatedStudent"
 
   /students/{id}:
     get:
@@ -334,6 +334,93 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
+
+  /students/bulk:
+    post:
+      operationId: bulkCreateStudents
+      tags: [students]
+      summary: Register several students at once (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkStudentInput"
+      responses:
+        "201":
+          description: Created, with one-time passwords
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudentCredential"
+
+  /students/credentials:
+    get:
+      operationId: listStudentCredentials
+      tags: [students]
+      summary: Student logins with viewable passwords (admin)
+      responses:
+        "200":
+          description: Credentials
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudentCredentialRow"
+
+  /certificate:
+    get:
+      operationId: getMyCertificate
+      tags: [students]
+      summary: The logged-in student's own certificate
+      responses:
+        "200":
+          description: Certificate data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateData"
+
+  /students/{id}/reset-password:
+    post:
+      operationId: resetStudentPassword
+      tags: [students]
+      summary: Generate a new password for a student (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: New one-time password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentCredential"
+
+  /students/{id}/certificate:
+    get:
+      operationId: getStudentCertificate
+      tags: [students]
+      summary: Certificate data from the best completed test (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Certificate data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateData"
 
   /students/{id}/stats:
     get:
@@ -797,7 +884,7 @@ components:
 
     StudentInput:
       type: object
-      required: [fullName, mobile, courseId, batch, admissionDate]
+      required: [fullName, courseId]
       properties:
         fullName:
           type: string
@@ -822,6 +909,75 @@ components:
         courseDuration:
           type: string
         password:
+          type: string
+
+    CreatedStudent:
+      allOf:
+        - $ref: "#/components/schemas/Student"
+        - type: object
+          required: [password]
+          properties:
+            password:
+              type: string
+
+    BulkStudentInput:
+      type: object
+      required: [students]
+      properties:
+        students:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            required: [fullName, courseId]
+            properties:
+              fullName:
+                type: string
+              courseId:
+                type: integer
+
+    StudentCredential:
+      type: object
+      required: [id, studentId, fullName, courseName, password]
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: string
+        fullName:
+          type: string
+        courseName:
+          type: string
+        password:
+          type: string
+
+    StudentCredentialRow:
+      type: object
+      required: [id, studentId, fullName, courseName, password]
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: string
+        fullName:
+          type: string
+        courseName:
+          type: string
+        password:
+          type: [string, "null"]
+
+    CertificateData:
+      type: object
+      required: [fullName, courseName, percentage, completedAt]
+      properties:
+        fullName:
+          type: string
+        courseName:
+          type: string
+        percentage:
+          type: number
+        completedAt:
           type: string
 
     StudentUpdate:

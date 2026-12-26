@@ -24,11 +24,14 @@ import type {
   AdminLoginInput,
   AuthResult,
   BulkQuestionInput,
+  BulkStudentInput,
   BulkUploadResult,
+  CertificateData,
   Course,
   CourseInput,
   CourseStats,
   CourseUpdate,
+  CreatedStudent,
   ErrorResponse,
   GetRecentAttemptsParams,
   GetTestHistoryParams,
@@ -44,6 +47,8 @@ import type {
   SessionInfo,
   StartTestInput,
   Student,
+  StudentCredential,
+  StudentCredentialRow,
   StudentInput,
   StudentLoginInput,
   StudentStats,
@@ -913,9 +918,9 @@ export const getCreateStudentUrl = () => {
 /**
  * @summary Register a new student (admin)
  */
-export const createStudent = async (studentInput: StudentInput, options?: RequestInit): Promise<Student> => {
+export const createStudent = async (studentInput: StudentInput, options?: RequestInit): Promise<CreatedStudent> => {
 
-  return customFetch<Student>(getCreateStudentUrl(),
+  return customFetch<CreatedStudent>(getCreateStudentUrl(),
   {
     ...options,
     method: 'POST',
@@ -1189,6 +1194,377 @@ export const useDeleteStudent = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getDeleteStudentMutationOptions(options));
     }
+
+export const getBulkCreateStudentsUrl = () => {
+
+
+
+
+  return `/api/students/bulk`
+}
+
+/**
+ * @summary Register several students at once (admin)
+ */
+export const bulkCreateStudents = async (bulkStudentInput: BulkStudentInput, options?: RequestInit): Promise<StudentCredential[]> => {
+
+  return customFetch<StudentCredential[]>(getBulkCreateStudentsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(bulkStudentInput)
+  }
+);}
+
+
+
+
+export const getBulkCreateStudentsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkCreateStudents>>, TError,{data: BodyType<BulkStudentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof bulkCreateStudents>>, TError,{data: BodyType<BulkStudentInput>}, TContext> => {
+
+const mutationKey = ['bulkCreateStudents'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bulkCreateStudents>>, {data: BodyType<BulkStudentInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  bulkCreateStudents(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BulkCreateStudentsMutationResult = NonNullable<Awaited<ReturnType<typeof bulkCreateStudents>>>
+    export type BulkCreateStudentsMutationBody = BodyType<BulkStudentInput>
+    export type BulkCreateStudentsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Register several students at once (admin)
+ */
+export const useBulkCreateStudents = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkCreateStudents>>, TError,{data: BodyType<BulkStudentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof bulkCreateStudents>>,
+        TError,
+        {data: BodyType<BulkStudentInput>},
+        TContext
+      > => {
+      return useMutation(getBulkCreateStudentsMutationOptions(options));
+    }
+
+export const getListStudentCredentialsUrl = () => {
+
+
+
+
+  return `/api/students/credentials`
+}
+
+/**
+ * @summary Student logins with viewable passwords (admin)
+ */
+export const listStudentCredentials = async ( options?: RequestInit): Promise<StudentCredentialRow[]> => {
+
+  return customFetch<StudentCredentialRow[]>(getListStudentCredentialsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListStudentCredentialsQueryKey = () => {
+    return [
+    `/api/students/credentials`
+    ] as const;
+    }
+
+
+export const getListStudentCredentialsQueryOptions = <TData = Awaited<ReturnType<typeof listStudentCredentials>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listStudentCredentials>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListStudentCredentialsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStudentCredentials>>> = ({ signal }) => listStudentCredentials({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStudentCredentials>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListStudentCredentialsQueryResult = NonNullable<Awaited<ReturnType<typeof listStudentCredentials>>>
+export type ListStudentCredentialsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Student logins with viewable passwords (admin)
+ */
+
+export function useListStudentCredentials<TData = Awaited<ReturnType<typeof listStudentCredentials>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listStudentCredentials>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListStudentCredentialsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMyCertificateUrl = () => {
+
+
+
+
+  return `/api/certificate`
+}
+
+/**
+ * @summary The logged-in student's own certificate
+ */
+export const getMyCertificate = async ( options?: RequestInit): Promise<CertificateData> => {
+
+  return customFetch<CertificateData>(getGetMyCertificateUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyCertificateQueryKey = () => {
+    return [
+    `/api/certificate`
+    ] as const;
+    }
+
+
+export const getGetMyCertificateQueryOptions = <TData = Awaited<ReturnType<typeof getMyCertificate>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyCertificate>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyCertificateQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyCertificate>>> = ({ signal }) => getMyCertificate({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyCertificate>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyCertificateQueryResult = NonNullable<Awaited<ReturnType<typeof getMyCertificate>>>
+export type GetMyCertificateQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary The logged-in student's own certificate
+ */
+
+export function useGetMyCertificate<TData = Awaited<ReturnType<typeof getMyCertificate>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyCertificate>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMyCertificateQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getResetStudentPasswordUrl = (id: number,) => {
+
+
+
+
+  return `/api/students/${id}/reset-password`
+}
+
+/**
+ * @summary Generate a new password for a student (admin)
+ */
+export const resetStudentPassword = async (id: number, options?: RequestInit): Promise<StudentCredential> => {
+
+  return customFetch<StudentCredential>(getResetStudentPasswordUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getResetStudentPasswordMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetStudentPassword>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetStudentPassword>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['resetStudentPassword'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetStudentPassword>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  resetStudentPassword(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetStudentPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof resetStudentPassword>>>
+
+    export type ResetStudentPasswordMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Generate a new password for a student (admin)
+ */
+export const useResetStudentPassword = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetStudentPassword>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resetStudentPassword>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getResetStudentPasswordMutationOptions(options));
+    }
+
+export const getGetStudentCertificateUrl = (id: number,) => {
+
+
+
+
+  return `/api/students/${id}/certificate`
+}
+
+/**
+ * @summary Certificate data from the best completed test (admin)
+ */
+export const getStudentCertificate = async (id: number, options?: RequestInit): Promise<CertificateData> => {
+
+  return customFetch<CertificateData>(getGetStudentCertificateUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStudentCertificateQueryKey = (id: number,) => {
+    return [
+    `/api/students/${id}/certificate`
+    ] as const;
+    }
+
+
+export const getGetStudentCertificateQueryOptions = <TData = Awaited<ReturnType<typeof getStudentCertificate>>, TError = ErrorType<unknown>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStudentCertificate>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStudentCertificateQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStudentCertificate>>> = ({ signal }) => getStudentCertificate(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStudentCertificate>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetStudentCertificateQueryResult = NonNullable<Awaited<ReturnType<typeof getStudentCertificate>>>
+export type GetStudentCertificateQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Certificate data from the best completed test (admin)
+ */
+
+export function useGetStudentCertificate<TData = Awaited<ReturnType<typeof getStudentCertificate>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStudentCertificate>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetStudentCertificateQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetStudentStatsUrl = (id: number,) => {
 

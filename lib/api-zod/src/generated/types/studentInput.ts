@@ -8,15 +8,15 @@
 
 export interface StudentInput {
   fullName: string;
-  mobile: string;
+  mobile?: string;
   email?: string;
   dateOfBirth?: string;
   gender?: string;
   address?: string;
   courseId: number;
-  batch: string;
+  batch?: string;
   trainer?: string;
-  admissionDate: string;
+  admissionDate?: string;
   courseDuration?: string;
   password?: string;
 }

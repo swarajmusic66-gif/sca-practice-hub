@@ -150,17 +150,58 @@ export interface Student {
 
 export interface StudentInput {
   fullName: string;
-  mobile: string;
+  mobile?: string;
   email?: string;
   dateOfBirth?: string;
   gender?: string;
   address?: string;
   courseId: number;
-  batch: string;
+  batch?: string;
   trainer?: string;
-  admissionDate: string;
+  admissionDate?: string;
   courseDuration?: string;
   password?: string;
+}
+
+export type CreatedStudent = Student & {
+  password: string;
+};
+
+export type BulkStudentInputStudentsItem = {
+  fullName: string;
+  courseId: number;
+};
+
+export interface BulkStudentInput {
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  students: BulkStudentInputStudentsItem[];
+}
+
+export interface StudentCredential {
+  id: number;
+  studentId: string;
+  fullName: string;
+  courseName: string;
+  password: string;
+}
+
+export interface StudentCredentialRow {
+  id: number;
+  studentId: string;
+  fullName: string;
+  courseName: string;
+  /** @nullable */
+  password: string | null;
+}
+
+export interface CertificateData {
+  fullName: string;
+  courseName: string;
+  percentage: number;
+  completedAt: string;
 }
 
 export interface StudentUpdate {
