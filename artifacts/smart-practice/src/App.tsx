@@ -14,6 +14,7 @@ import AdminCourses from "./pages/admin/courses";
 import AdminStudents from "./pages/admin/students";
 import AdminQuestions from "./pages/admin/questions";
 import AdminCredentials from "./pages/admin/credentials";
+import AdminPasswords from "./pages/admin/passwords";
 import AdminCertificate, { StudentCertificate } from "./pages/admin/certificate";
 import NotFound from "./pages/not-found";
 
@@ -48,6 +49,7 @@ function Router() {
       <Route path="/admin/students" component={AdminStudents} />
       <Route path="/admin/questions" component={AdminQuestions} />
       <Route path="/admin/credentials" component={AdminCredentials} />
+      <Route path="/admin/passwords" component={AdminPasswords} />
       <Route path="/admin/certificate/:id" component={AdminCertificate} />
       
       <Route component={NotFound} />

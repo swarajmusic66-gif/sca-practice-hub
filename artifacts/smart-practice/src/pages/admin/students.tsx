@@ -266,6 +266,9 @@ export default function AdminStudents() {
             <Button variant="outline" asChild className="md:hidden">
               <Link href="/admin/credentials"><Key className="h-4 w-4 mr-2" /> Student Credentials</Link>
             </Button>
+            <Button variant="outline" asChild className="md:hidden">
+              <Link href="/admin/passwords"><Key className="h-4 w-4 mr-2" /> All Students &amp; Passwords</Link>
+            </Button>
             <Button variant="outline" onClick={() => setIsMultiOpen(true)} className="shrink-0">
               <Users className="h-4 w-4 mr-2" /> Multi Add Students
             </Button>
