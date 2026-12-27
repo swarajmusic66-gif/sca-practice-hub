@@ -420,7 +420,7 @@ export default function AdminStudents() {
                       <FormItem>
                         <FormLabel>{editingStudent ? "Full Name *" : "Student Name *"}</FormLabel>
                         <FormControl>
-                          <Input placeholder="Last Name First Name Middle Name" {...field} />
+                          <Input placeholder="First Name Middle Name Last Name" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

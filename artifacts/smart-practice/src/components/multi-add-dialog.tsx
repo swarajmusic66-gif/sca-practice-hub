@@ -52,7 +52,7 @@ export function MultiAddDialog({ open, onOpenChange, courses, onCreated }: {
       <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Multi Add Students</DialogTitle>
-          <DialogDescription>A unique Student ID and password are generated for each student.</DialogDescription>
+          <DialogDescription>Each student gets a unique Student ID. The password is their first name in small letters.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3 py-2">
           {rows.map((row, i) => (

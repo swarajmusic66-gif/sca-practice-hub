@@ -1,5 +1,4 @@
 import { Router, type IRouter, type Response } from "express";
-import { randomInt } from "node:crypto";
 import { eq, ilike, and, desc } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { db, studentsTable, coursesTable, testAttemptsTable } from "@workspace/db";
@@ -25,10 +24,9 @@ async function generateStudentId(courseCode: string, tx: Tx | typeof db = db): P
   return `${prefix}${String(max + 1).padStart(4, "0")}`;
 }
 
-// No look-alike characters (0/O, 1/l/I), so printed passwords can be typed correctly.
-function generatePassword(): string {
-  const chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
-  return Array.from({ length: 8 }, () => chars[randomInt(chars.length)]).join("");
+// The academy's default: the student's first name in small letters.
+function defaultPassword(fullName: string): string {
+  return fullName.trim().split(/\s+/)[0].toLowerCase();
 }
 
 // The database requires these; the registration form no longer asks for them.
@@ -92,7 +90,7 @@ router.post("/students", requireAdmin, async (req, res): Promise<void> => {
   if (!course) { res.status(400).json({ error: "Course not found" }); return; }
 
   const studentId = await generateStudentId(course.courseCode);
-  const plainPassword = password || generatePassword();
+  const plainPassword = password || defaultPassword(rest.fullName);
   const defaults = registrationDefaults();
   const passwordHash = await bcrypt.hash(plainPassword, 10);
 
@@ -132,7 +130,7 @@ router.post("/students/bulk", requireAdmin, async (req, res): Promise<void> => {
   const created = await db.transaction(async (tx) => {
     const out = [];
     for (const { fullName, course } of entries) {
-      const password = generatePassword();
+      const password = defaultPassword(fullName);
       const [student] = await tx.insert(studentsTable).values({
         ...registrationDefaults(),
         studentId: await generateStudentId(course!.courseCode, tx),
@@ -153,7 +151,10 @@ router.post("/students/:id/reset-password", requireAdmin, async (req, res): Prom
   const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid ID" }); return; }
 
-  const password = generatePassword();
+  const [existing] = await db.select().from(studentsTable).where(eq(studentsTable.id, id)).limit(1);
+  if (!existing) { res.status(404).json({ error: "Student not found" }); return; }
+
+  const password = defaultPassword(existing.fullName);
   const [student] = await db.update(studentsTable)
     .set({ passwordHash: await bcrypt.hash(password, 10), passwordEncrypted: encryptPassword(password) })
     .where(eq(studentsTable.id, id))

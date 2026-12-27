@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db, studentsTable, coursesTable } from "@workspace/db";
 import { StudentLoginBody, AdminLoginBody } from "@workspace/api-zod";
 import { signToken, verifyToken, extractBearerToken } from "../lib/jwt";
+import { encryptPassword } from "../lib/password-vault";
 import "../types/session";
 
 const router: IRouter = Router();
@@ -35,6 +36,7 @@ router.post("/auth/student-login", async (req, res): Promise<void> => {
       fullName: studentsTable.fullName,
       courseId: studentsTable.courseId,
       passwordHash: studentsTable.passwordHash,
+      passwordEncrypted: studentsTable.passwordEncrypted,
     })
     .from(studentsTable)
     .where(eq(studentsTable.studentId, studentId))
@@ -49,6 +51,13 @@ router.post("/auth/student-login", async (req, res): Promise<void> => {
   if (!valid) {
     res.status(401).json({ error: "Invalid student ID or password" });
     return;
+  }
+
+  // Older accounts have no readable copy; save one now that the password is known to be correct.
+  if (!student.passwordEncrypted) {
+    await db.update(studentsTable)
+      .set({ passwordEncrypted: encryptPassword(password) })
+      .where(eq(studentsTable.id, student.id));
   }
 
   const [course] = await db
