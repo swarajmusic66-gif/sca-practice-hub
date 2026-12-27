@@ -17,12 +17,10 @@ const box = (x: number, y: number, w: number, h: number, transform?: string): CS
 const NAVY = "#1B2D59";
 const GOLD = "#8B5E16";
 const YOUNGEST = "'Cert Youngest Serif', serif";
-const SEASONS = "'Cert Seasons', serif";
 const SAUCE = "'Cert Open Sauce', sans-serif";
 
 const css = `
 @font-face { font-family: 'Cert Youngest Serif'; src: url('${asset("the-youngest-serif.ttf")}'); }
-@font-face { font-family: 'Cert Seasons'; src: url('${asset("the-seasons-bold.ttf")}'); }
 @font-face { font-family: 'Cert Open Sauce'; src: url('${asset("open-sauce.ttf")}'); }
 @media print {
   @page { size: ${pt(PAGE_W)} ${pt(PAGE_H)}; margin: 0; }
@@ -84,8 +82,7 @@ function Certificate({ data }: { data: CertificateData }) {
       <img src={asset("frame-corner.svg")} alt="" style={box(317524, 361845, 924432, 924432)} />
       <img src={asset("frame-corner.svg")} alt="" style={box(6318044, 361845, 924432, 924432, "scaleX(-1)")} />
 
-      <Text x={1898260} y={682073} w={3763479} size={34.99} line={48.99} spacing={8.46} dy={6} font={YOUNGEST}>SHREYAS</Text>
-      <Text x={1898260} y={1298025} w={3763479} size={15.99} line={22.39} spacing={3.19} dy={4.5} font={SEASONS} bold>COMPUTER ACADEMY</Text>
+      <Text x={1241956} y={892000} w={5076088} dy={0} size={22} line={40} spacing={1.6} font={YOUNGEST} nowrap>SHREYAS COMPUTER ACADEMY</Text>
       <Text x={801382} y={2317558} w={6048000} size={62.46} line={87.45} spacing={3.12} dy={11.25} font={YOUNGEST} nowrap>CERTIFICATE</Text>
       <Text x={1048568} y={3321981} w={5553628} size={22.56} line={31.58} spacing={8.07} dy={4} font={SAUCE} color={GOLD} nowrap>OF COMPLETION </Text>
       <Text x={1564553} y={4416868} w={4430893} size={12} line={16.79} spacing={0.72} dy={1.5} font={SAUCE}>THIS IS TO CERTIFY THAT</Text>
@@ -93,7 +90,7 @@ function Certificate({ data }: { data: CertificateData }) {
         <FittedName name={data.fullName} />
       </Text>
       <Text x={574220} y={6168118} w={6408060} size={14} line={16.79} spacing={0.72} dy={1.5} font={SAUCE}>
-        <div>has successfully completed the <b>{data.courseName} </b>course at Shreyas Computer Academy</div>
+        <div>has successfully completed the <b>{data.courseName} </b>course at <span style={{ whiteSpace: "nowrap" }}>Shreyas Computer Academy</span></div>
         <div>&nbsp;</div>
         <div>Given on {format(new Date(data.completedAt), "MMM d, yyyy").toUpperCase()}</div>
       </Text>
@@ -124,7 +121,6 @@ function CertificateView({ data, error, backHref }: { data?: CertificateData; er
     const images = Array.from(pageRef.current.querySelectorAll("img"));
     Promise.all([
       document.fonts.load("12pt 'Cert Youngest Serif'"),
-      document.fonts.load("12pt 'Cert Seasons'"),
       document.fonts.load("12pt 'Cert Open Sauce'"),
       ...images.map((img) => img.decode().catch(() => {})),
     ]).then(() => document.fonts.ready).then(() => requestAnimationFrame(() => setReady(true)));
