@@ -24,9 +24,9 @@ async function generateStudentId(courseCode: string, tx: Tx | typeof db = db): P
   return `${prefix}${String(max + 1).padStart(4, "0")}`;
 }
 
-// The academy's default: the student's first name in small letters.
-function defaultPassword(fullName: string): string {
-  return fullName.trim().split(/\s+/)[0].toLowerCase();
+// The academy's default: first name in small letters + last 2 digits of the Student ID.
+function defaultPassword(fullName: string, studentId: string): string {
+  return fullName.trim().split(/\s+/)[0].toLowerCase() + studentId.slice(-2);
 }
 
 // The database requires these; the registration form no longer asks for them.
@@ -90,7 +90,7 @@ router.post("/students", requireAdmin, async (req, res): Promise<void> => {
   if (!course) { res.status(400).json({ error: "Course not found" }); return; }
 
   const studentId = await generateStudentId(course.courseCode);
-  const plainPassword = password || defaultPassword(rest.fullName);
+  const plainPassword = password || defaultPassword(rest.fullName, studentId);
   const defaults = registrationDefaults();
   const passwordHash = await bcrypt.hash(plainPassword, 10);
 
@@ -130,10 +130,11 @@ router.post("/students/bulk", requireAdmin, async (req, res): Promise<void> => {
   const created = await db.transaction(async (tx) => {
     const out = [];
     for (const { fullName, course } of entries) {
-      const password = defaultPassword(fullName);
+      const studentId = await generateStudentId(course!.courseCode, tx);
+      const password = defaultPassword(fullName, studentId);
       const [student] = await tx.insert(studentsTable).values({
         ...registrationDefaults(),
-        studentId: await generateStudentId(course!.courseCode, tx),
+        studentId,
         fullName,
         courseId: course!.id,
         passwordHash: await bcrypt.hash(password, 10),
@@ -154,7 +155,7 @@ router.post("/students/:id/reset-password", requireAdmin, async (req, res): Prom
   const [existing] = await db.select().from(studentsTable).where(eq(studentsTable.id, id)).limit(1);
   if (!existing) { res.status(404).json({ error: "Student not found" }); return; }
 
-  const password = defaultPassword(existing.fullName);
+  const password = defaultPassword(existing.fullName, existing.studentId);
   const [student] = await db.update(studentsTable)
     .set({ passwordHash: await bcrypt.hash(password, 10), passwordEncrypted: encryptPassword(password) })
     .where(eq(studentsTable.id, id))
