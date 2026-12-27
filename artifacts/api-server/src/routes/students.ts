@@ -4,7 +4,7 @@ import { eq, ilike, and, desc } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { db, studentsTable, coursesTable, testAttemptsTable } from "@workspace/db";
 import { CreateStudentBody, UpdateStudentBody, BulkCreateStudentsBody } from "@workspace/api-zod";
-import { requireAdmin, requireAnyAuth, requireStudent } from "../middlewares/requireAuth";
+import { requireAdmin, requireAnyAuth } from "../middlewares/requireAuth";
 import { encryptPassword, decryptPassword } from "../lib/password-vault";
 
 const router: IRouter = Router();
@@ -164,8 +164,6 @@ router.post("/students/:id/reset-password", requireAdmin, async (req, res): Prom
   res.json({ id, studentId: student.studentId, fullName: student.fullName, courseName: course?.courseName ?? "", password });
 });
 
-const PASS_PERCENTAGE = 40;
-
 /** Certificate from the best completed test of the student's current course. */
 async function sendCertificate(id: number, res: Response): Promise<void> {
   const [student] = await db.select().from(studentsTable).where(eq(studentsTable.id, id)).limit(1);
@@ -182,8 +180,8 @@ async function sendCertificate(id: number, res: Response): Promise<void> {
     ))
     .orderBy(desc(testAttemptsTable.percentage), desc(testAttemptsTable.completedAt))
     .limit(1);
-  if (!course || !best?.completedAt || parseFloat(best.percentage) < PASS_PERCENTAGE) {
-    res.status(404).json({ error: `A certificate needs a completed test with at least ${PASS_PERCENTAGE}%` });
+  if (!course || !best?.completedAt) {
+    res.status(404).json({ error: "A certificate needs at least one completed test" });
     return;
   }
 
@@ -200,14 +198,6 @@ router.get("/students/:id/certificate", requireAdmin, async (req, res): Promise<
   if (isNaN(id)) { res.status(400).json({ error: "Invalid ID" }); return; }
   await sendCertificate(id, res);
 });
-
-// The ID comes from the login token, so a student can only get their own certificate.
-router.get("/certificate", requireStudent, async (req, res): Promise<void> => {
-  const id = (req as any).jwtPayload?.studentDbId ?? req.session.studentDbId;
-  if (!id) { res.status(401).json({ error: "Incomplete session" }); return; }
-  await sendCertificate(id, res);
-});
-
 
 router.get("/students/credentials", requireAdmin, async (_req, res): Promise<void> => {
   const students = await db.select().from(studentsTable).orderBy(desc(studentsTable.createdAt));

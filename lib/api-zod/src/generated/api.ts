@@ -378,17 +378,6 @@ export const ListStudentCredentialsResponse = zod.array(ListStudentCredentialsRe
 
 
 /**
- * @summary The logged-in student's own certificate
- */
-export const GetMyCertificateResponse = zod.object({
-  "fullName": zod.string(),
-  "courseName": zod.string(),
-  "percentage": zod.number(),
-  "completedAt": zod.string()
-})
-
-
-/**
  * @summary Generate a new password for a student (admin)
  */
 export const ResetStudentPasswordParams = zod.object({

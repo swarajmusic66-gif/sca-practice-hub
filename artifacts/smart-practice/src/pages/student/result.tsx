@@ -8,10 +8,9 @@ import {
   Clock,
   Target,
   Trophy,
-  PieChart as PieChartIcon,
-  Printer
+  PieChart as PieChartIcon
 } from "lucide-react";
-import { useGetTestAttempt, getGetTestAttemptQueryKey, useGetMyCertificate, getGetMyCertificateQueryKey } from "@workspace/api-client-react";
+import { useGetTestAttempt, getGetTestAttemptQueryKey } from "@workspace/api-client-react";
 
 import { StudentLayout } from "@/components/layout/student-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -28,11 +27,6 @@ export default function TestResult() {
       enabled: !!attemptId,
       queryKey: getGetTestAttemptQueryKey(attemptId)
     }
-  });
-
-  // Only succeeds once the student's best score reaches the pass mark.
-  const { data: certificate } = useGetMyCertificate({
-    query: { queryKey: getGetMyCertificateQueryKey(), retry: false, staleTime: 0 }
   });
 
   if (isLoading) {
@@ -94,17 +88,6 @@ export default function TestResult() {
             {format(new Date(result.completedAt), "MMM d, yyyy 'at' h:mm a")}
           </div>
         </div>
-
-        {certificate ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
-            <p className="text-sm font-medium">Your certificate is ready (best score: {Math.round(certificate.percentage)}%).</p>
-            <Button asChild>
-              <Link href="/certificate"><Printer className="mr-2 h-4 w-4" /> Print / Save as PDF</Link>
-            </Button>
-          </div>
-        ) : !isPassing && (
-          <p className="text-sm text-muted-foreground">Score 40% or more to get your certificate.</p>
-        )}
 
         {/* Top Summary Card */}
         <Card className="overflow-hidden border-0 shadow-lg">

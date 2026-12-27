@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Eye, EyeOff, Lock, Search } from "lucide-react";
+import { Lock, Search } from "lucide-react";
 import { useListStudentCredentials, getListStudentCredentialsQueryKey, useResetStudentPassword, type StudentCredentialRow } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { AdminLayout } from "@/components/layout/admin-layout";
@@ -18,7 +18,6 @@ export default function AdminPasswords() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
-  const [shown, setShown] = useState<number[]>([]);
   const [resetting, setResetting] = useState<StudentCredentialRow | null>(null);
   const { data: students = [], isLoading, isError } = useListStudentCredentials();
 
@@ -26,7 +25,6 @@ export default function AdminPasswords() {
     mutation: {
       onSuccess: async (data) => {
         await queryClient.invalidateQueries({ queryKey: getListStudentCredentialsQueryKey() });
-        setShown(current => [...current, data.id]);
         toast({ title: `New password set for ${data.fullName}` });
       },
       onError: () => toast({ title: "Password reset failed", variant: "destructive" }),
@@ -83,13 +81,7 @@ export default function AdminPasswords() {
                         {s.password === null ? (
                           <Button variant="outline" size="sm" onClick={() => setResetting(s)} disabled={resetMutation.isPending}>Reset Password</Button>
                         ) : (
-                          <span className="flex items-center gap-2">
-                            <span className="font-mono inline-block min-w-[90px]">{shown.includes(s.id) ? s.password : "••••••••"}</span>
-                            <Button variant="ghost" size="icon" aria-label={`${shown.includes(s.id) ? "Hide" : "Show"} password of ${s.fullName}`}
-                              onClick={() => setShown(current => current.includes(s.id) ? current.filter(id => id !== s.id) : [...current, s.id])}>
-                              {shown.includes(s.id) ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                            </Button>
-                          </span>
+                          <span className="font-mono">{s.password}</span>
                         )}
                       </TableCell>
                     </TableRow>

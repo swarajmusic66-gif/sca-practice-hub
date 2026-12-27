@@ -371,19 +371,6 @@ paths:
                 items:
                   $ref: "#/components/schemas/StudentCredentialRow"
 
-  /certificate:
-    get:
-      operationId: getMyCertificate
-      tags: [students]
-      summary: The logged-in student's own certificate
-      responses:
-        "200":
-          description: Certificate data
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CertificateData"
-
   /students/{id}/reset-password:
     post:
       operationId: resetStudentPassword

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { Link, useLocation, useRoute } from "wouter";
 import { format } from "date-fns";
 import { ArrowLeft, Download, Printer } from "lucide-react";
-import { useGetMe, useGetStudentCertificate, getGetStudentCertificateQueryKey, useGetMyCertificate, getGetMyCertificateQueryKey, type CertificateData } from "@workspace/api-client-react";
+import { useGetMe, useGetStudentCertificate, getGetStudentCertificateQueryKey, type CertificateData } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 
 // Layout taken from ANJALI.pptx. All positions are the slide's EMU values.
@@ -183,12 +183,4 @@ export default function AdminCertificate() {
     query: { queryKey: getGetStudentCertificateQueryKey(id), enabled: allowed, retry: false },
   });
   return allowed ? <CertificateView data={data} error={error} backHref="/admin/students" /> : null;
-}
-
-export function StudentCertificate() {
-  const allowed = useRole("student");
-  const { data, error } = useGetMyCertificate({
-    query: { queryKey: getGetMyCertificateQueryKey(), enabled: allowed, retry: false, staleTime: 0 },
-  });
-  return allowed ? <CertificateView data={data} error={error} backHref="/dashboard" /> : null;
 }

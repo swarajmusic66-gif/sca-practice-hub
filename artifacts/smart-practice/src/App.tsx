@@ -15,7 +15,7 @@ import AdminStudents from "./pages/admin/students";
 import AdminQuestions from "./pages/admin/questions";
 import AdminCredentials from "./pages/admin/credentials";
 import AdminPasswords from "./pages/admin/passwords";
-import AdminCertificate, { StudentCertificate } from "./pages/admin/certificate";
+import AdminCertificate from "./pages/admin/certificate";
 import NotFound from "./pages/not-found";
 
 const queryClient = new QueryClient({
@@ -41,7 +41,6 @@ function Router() {
       <Route path="/test" component={TestPage} />
       <Route path="/result/:attemptId" component={TestResult} />
       <Route path="/history" component={TestHistory} />
-      <Route path="/certificate" component={StudentCertificate} />
       
       {/* Admin Routes */}
       <Route path="/admin" component={AdminDashboard} />
