@@ -14,6 +14,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { CameraPreview } from "@/components/camera-preview";
 
 type AnswerState = Record<number, string>;
 
@@ -152,7 +153,7 @@ export default function TestPage() {
   return (
     <div className="min-h-screen bg-muted/20 flex flex-col">
       {/* Test Header */}
-      <header className="h-16 border-b bg-card px-4 md:px-6 flex items-center justify-between sticky top-0 z-10 shadow-sm">
+      <header className="h-16 border-b bg-card pl-4 pr-[88px] md:px-6 flex items-center justify-between sticky top-0 z-10 shadow-sm">
         <div className="flex items-center gap-4">
           <div className="bg-primary/10 text-primary p-2 rounded hidden md:block">
             <Monitor className="h-5 w-5" />
@@ -285,7 +286,9 @@ export default function TestPage() {
         </main>
 
         {/* Sidebar Palette */}
-        <aside className="w-full md:w-72 bg-card border-l flex flex-col shrink-0 h-64 md:h-auto">
+        <aside className="w-full md:w-72 bg-card border-l flex flex-col shrink-0 h-64 md:sticky md:top-16 md:self-start md:h-[calc(100vh-4rem)]">
+          {/* Keeps the palette clear of the floating camera preview. */}
+          <div aria-hidden className="hidden md:block h-36 shrink-0 border-b" />
           <div className="p-4 border-b">
             <h3 className="font-bold mb-3 flex items-center gap-2">
               Question Palette
@@ -346,6 +349,8 @@ export default function TestPage() {
           </div>
         </aside>
       </div>
+
+      <CameraPreview />
     </div>
   );
 }
