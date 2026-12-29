@@ -110,8 +110,17 @@ router.post("/questions/bulk-upload", requireAdmin, async (req, res): Promise<vo
 
   for (let i = 0; i < questions.length; i++) {
     try {
-      // Bulk upload stays single-answer only.
-      const { columns, error } = questionColumns({ ...questions[i], questionType: "single" });
+      const item = questions[i];
+      const correctAnswer = item.correctAnswer.replace(/\s/g, "").toUpperCase();
+      // "A,C" means multiple-select even if questionType was left out.
+      const questionType = item.questionType ?? (correctAnswer.includes(",") ? "multiple" : "single");
+      const four = [item.optionA, item.optionB, item.optionC, item.optionD];
+      // Options may be given as a list, or as optionA to optionD.
+      const options = item.options ?? four.filter((o): o is string => !!o?.trim());
+      const [optionA = "", optionB = "", optionC = "", optionD = ""] = four.some(Boolean) ? four : options;
+      const { columns, error } = questionColumns({
+        ...item, questionType, correctAnswer, options, optionA, optionB, optionC, optionD,
+      });
       if (!columns) throw new Error(error);
       await db.insert(questionsTable).values({
         courseId: courseId,
@@ -123,7 +132,7 @@ router.post("/questions/bulk-upload", requireAdmin, async (req, res): Promise<vo
       inserted++;
     } catch (e) {
       failed++;
-      errors.push(`Row ${i + 1}: ${String(e)}`);
+      errors.push(`Row ${i + 1}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 

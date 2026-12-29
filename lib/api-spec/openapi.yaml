@@ -1137,6 +1137,39 @@ components:
         total:
           type: integer
 
+    BulkQuestionItem:
+      type: object
+      required: [topic, question, correctAnswer, difficulty]
+      properties:
+        topic:
+          type: string
+        question:
+          type: string
+        questionType:
+          type: string
+          enum: [single, multiple]
+        options:
+          type: ["array", "null"]
+          items:
+            type: string
+        optionA:
+          type: string
+        optionB:
+          type: string
+        optionC:
+          type: string
+        optionD:
+          type: string
+        correctAnswer:
+          type: string
+        marks:
+          type: number
+        partialMarking:
+          type: boolean
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+
     BulkQuestionInput:
       type: object
       required: [courseId, questions]
@@ -1146,7 +1179,7 @@ components:
         questions:
           type: array
           items:
-            $ref: "#/components/schemas/QuestionInput"
+            $ref: "#/components/schemas/BulkQuestionItem"
 
     BulkUploadResult:
       type: object

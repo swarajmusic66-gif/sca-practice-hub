@@ -522,16 +522,15 @@ export const CreateQuestionResponse = zod.object({
 export const BulkUploadQuestionsBody = zod.object({
   "courseId": zod.number(),
   "questions": zod.array(zod.object({
-  "courseId": zod.number(),
   "topic": zod.string(),
   "question": zod.string(),
-  "optionA": zod.string(),
-  "optionB": zod.string(),
-  "optionC": zod.string(),
-  "optionD": zod.string(),
-  "correctAnswer": zod.string(),
   "questionType": zod.enum(['single', 'multiple']).optional(),
   "options": zod.array(zod.string()).nullish(),
+  "optionA": zod.string().optional(),
+  "optionB": zod.string().optional(),
+  "optionC": zod.string().optional(),
+  "optionD": zod.string().optional(),
+  "correctAnswer": zod.string(),
   "marks": zod.number().optional(),
   "partialMarking": zod.boolean().optional(),
   "difficulty": zod.enum(['easy', 'medium', 'hard'])

@@ -101,6 +101,30 @@ const questionSchema = z.object({
 
 type QuestionFormValues = z.infer<typeof questionSchema>;
 
+// Shown in the empty bulk upload box: one question of each type.
+const BULK_EXAMPLE = `[
+  {
+    "topic": "Word",
+    "question": "What is Ctrl+C?",
+    "optionA": "Copy",
+    "optionB": "Paste",
+    "optionC": "Cut",
+    "optionD": "Undo",
+    "correctAnswer": "A",
+    "difficulty": "easy"
+  },
+  {
+    "questionType": "multiple",
+    "topic": "Hardware",
+    "question": "Which are input devices?",
+    "options": ["Keyboard", "Monitor", "Mouse", "Speaker"],
+    "correctAnswer": "A,C",
+    "marks": 2,
+    "partialMarking": true,
+    "difficulty": "easy"
+  }
+]`;
+
 const blankOptions = () => [0, 1, 2, 3].map(() => ({ text: "", correct: false }));
 
 const blankQuestion = (courseId: number): QuestionFormValues => ({
@@ -225,7 +249,7 @@ export default function AdminQuestions() {
       onSuccess: (data) => {
         toast({ 
           title: "Bulk upload complete", 
-          description: `Successfully inserted ${data.inserted} questions. ${data.failed > 0 ? `Failed: ${data.failed}` : ''}`
+          description: `Successfully inserted ${data.inserted} questions. ${data.failed > 0 ? `Failed: ${data.failed}. ${(data.errors ?? []).slice(0, 3).join('; ')}` : ''}`
         });
         queryClient.invalidateQueries({ queryKey: getListQuestionsQueryKey() });
         setIsUploadOpen(false);
@@ -673,11 +697,11 @@ export default function AdminQuestions() {
 
         {/* Bulk Upload Dialog */}
         <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
-          <DialogContent className="sm:max-w-[600px]">
+          <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Bulk Upload Questions</DialogTitle>
               <DialogDescription>
-                Paste a JSON array of questions to add them all at once.
+                Paste a JSON array of questions to add them all at once. For multiple-answer questions, list the options and put the correct letters as "A,C".
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
@@ -703,7 +727,7 @@ export default function AdminQuestions() {
                 <Textarea 
                   value={jsonInput}
                   onChange={(e) => setJsonInput(e.target.value)}
-                  placeholder="[\n  {\n    &quot;topic&quot;: &quot;Word&quot;,\n    &quot;question&quot;: &quot;What is Ctrl+C?&quot;,\n    &quot;optionA&quot;: &quot;Copy&quot;,\n    &quot;optionB&quot;: &quot;Paste&quot;,\n    &quot;optionC&quot;: &quot;Cut&quot;,\n    &quot;optionD&quot;: &quot;Undo&quot;,\n    &quot;correctAnswer&quot;: &quot;A&quot;,\n    &quot;difficulty&quot;: &quot;easy&quot;\n  }\n]"
+                  placeholder={BULK_EXAMPLE}
                   className="font-mono text-xs min-h-[300px]"
                 />
               </div>

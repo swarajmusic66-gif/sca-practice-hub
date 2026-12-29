@@ -354,9 +354,42 @@ export interface QuestionListResult {
   total: number;
 }
 
+export type BulkQuestionItemQuestionType = typeof BulkQuestionItemQuestionType[keyof typeof BulkQuestionItemQuestionType];
+
+
+export const BulkQuestionItemQuestionType = {
+  single: 'single',
+  multiple: 'multiple',
+} as const;
+
+export type BulkQuestionItemDifficulty = typeof BulkQuestionItemDifficulty[keyof typeof BulkQuestionItemDifficulty];
+
+
+export const BulkQuestionItemDifficulty = {
+  easy: 'easy',
+  medium: 'medium',
+  hard: 'hard',
+} as const;
+
+export interface BulkQuestionItem {
+  topic: string;
+  question: string;
+  questionType?: BulkQuestionItemQuestionType;
+  /** @nullable */
+  options?: string[] | null;
+  optionA?: string;
+  optionB?: string;
+  optionC?: string;
+  optionD?: string;
+  correctAnswer: string;
+  marks?: number;
+  partialMarking?: boolean;
+  difficulty: BulkQuestionItemDifficulty;
+}
+
 export interface BulkQuestionInput {
   courseId: number;
-  questions: QuestionInput[];
+  questions: BulkQuestionItem[];
 }
 
 export interface BulkUploadResult {

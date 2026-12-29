@@ -5,9 +5,9 @@
  * MS-CIT Smart Practice Portal API
  * OpenAPI spec version: 0.1.0
  */
-import type { QuestionInput } from './questionInput';
+import type { BulkQuestionItem } from './bulkQuestionItem';
 
 export interface BulkQuestionInput {
   courseId: number;
-  questions: QuestionInput[];
+  questions: BulkQuestionItem[];
 }
