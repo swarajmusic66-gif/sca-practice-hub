@@ -90,7 +90,7 @@ function Certificate({ data }: { data: CertificateData }) {
         <FittedName name={data.fullName} />
       </Text>
       <Text x={574220} y={6168118} w={6408060} size={14} line={16.79} spacing={0.72} dy={1.5} font={SAUCE}>
-        <div>has successfully completed the <b>{data.courseName} </b>course at <span style={{ whiteSpace: "nowrap" }}>Shreyas Computer Academy</span></div>
+        <div>has successfully completed the <b>{data.courseName} </b>course With <b>{data.percentage}% </b>at <span style={{ whiteSpace: "nowrap" }}>Shreyas Computer Academy</span></div>
         <div>&nbsp;</div>
         <div>Given on {format(new Date(data.completedAt), "MMM d, yyyy").toUpperCase()}</div>
       </Text>
