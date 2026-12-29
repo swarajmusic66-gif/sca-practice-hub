@@ -7,6 +7,8 @@
  */
 
 export interface Student {
+  /** @nullable */
+  bestPercentage?: number | null;
   id: number;
   /** Auto-generated, e.g. MSCIT-2026-0001 */
   studentId: string;

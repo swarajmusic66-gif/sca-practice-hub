@@ -124,6 +124,8 @@ export interface CourseUpdate {
 }
 
 export interface Student {
+  /** @nullable */
+  bestPercentage?: number | null;
   id: number;
   /** Auto-generated, e.g. MSCIT-2026-0001 */
   studentId: string;
@@ -220,6 +222,7 @@ export interface StudentUpdate {
 }
 
 export interface TestAttempt {
+  totalMarks?: number;
   id: number;
   courseId: number;
   courseName: string;
@@ -242,14 +245,12 @@ export interface StudentStats {
   recentAttempts?: TestAttempt[];
 }
 
-export type QuestionCorrectAnswer = typeof QuestionCorrectAnswer[keyof typeof QuestionCorrectAnswer];
+export type QuestionQuestionType = typeof QuestionQuestionType[keyof typeof QuestionQuestionType];
 
 
-export const QuestionCorrectAnswer = {
-  A: 'A',
-  B: 'B',
-  C: 'C',
-  D: 'D',
+export const QuestionQuestionType = {
+  single: 'single',
+  multiple: 'multiple',
 } as const;
 
 export type QuestionDifficulty = typeof QuestionDifficulty[keyof typeof QuestionDifficulty];
@@ -271,19 +272,22 @@ export interface Question {
   optionB: string;
   optionC: string;
   optionD: string;
-  correctAnswer: QuestionCorrectAnswer;
+  correctAnswer: string;
+  questionType?: QuestionQuestionType;
+  /** @nullable */
+  options?: string[] | null;
+  marks?: number;
+  partialMarking?: boolean;
   difficulty: QuestionDifficulty;
   createdAt: string;
 }
 
-export type QuestionInputCorrectAnswer = typeof QuestionInputCorrectAnswer[keyof typeof QuestionInputCorrectAnswer];
+export type QuestionInputQuestionType = typeof QuestionInputQuestionType[keyof typeof QuestionInputQuestionType];
 
 
-export const QuestionInputCorrectAnswer = {
-  A: 'A',
-  B: 'B',
-  C: 'C',
-  D: 'D',
+export const QuestionInputQuestionType = {
+  single: 'single',
+  multiple: 'multiple',
 } as const;
 
 export type QuestionInputDifficulty = typeof QuestionInputDifficulty[keyof typeof QuestionInputDifficulty];
@@ -303,18 +307,21 @@ export interface QuestionInput {
   optionB: string;
   optionC: string;
   optionD: string;
-  correctAnswer: QuestionInputCorrectAnswer;
+  correctAnswer: string;
+  questionType?: QuestionInputQuestionType;
+  /** @nullable */
+  options?: string[] | null;
+  marks?: number;
+  partialMarking?: boolean;
   difficulty: QuestionInputDifficulty;
 }
 
-export type QuestionUpdateCorrectAnswer = typeof QuestionUpdateCorrectAnswer[keyof typeof QuestionUpdateCorrectAnswer];
+export type QuestionUpdateQuestionType = typeof QuestionUpdateQuestionType[keyof typeof QuestionUpdateQuestionType];
 
 
-export const QuestionUpdateCorrectAnswer = {
-  A: 'A',
-  B: 'B',
-  C: 'C',
-  D: 'D',
+export const QuestionUpdateQuestionType = {
+  single: 'single',
+  multiple: 'multiple',
 } as const;
 
 export type QuestionUpdateDifficulty = typeof QuestionUpdateDifficulty[keyof typeof QuestionUpdateDifficulty];
@@ -333,7 +340,12 @@ export interface QuestionUpdate {
   optionB?: string;
   optionC?: string;
   optionD?: string;
-  correctAnswer?: QuestionUpdateCorrectAnswer;
+  correctAnswer?: string;
+  questionType?: QuestionUpdateQuestionType;
+  /** @nullable */
+  options?: string[] | null;
+  marks?: number;
+  partialMarking?: boolean;
   difficulty?: QuestionUpdateDifficulty;
 }
 
@@ -357,7 +369,19 @@ export interface StartTestInput {
   questionCount: number;
 }
 
+export type TestQuestionQuestionType = typeof TestQuestionQuestionType[keyof typeof TestQuestionQuestionType];
+
+
+export const TestQuestionQuestionType = {
+  single: 'single',
+  multiple: 'multiple',
+} as const;
+
 export interface TestQuestion {
+  questionType?: TestQuestionQuestionType;
+  /** @nullable */
+  options?: string[] | null;
+  marks?: number;
   id: number;
   topic: string;
   question: string;
@@ -376,19 +400,10 @@ export interface TestSession {
   startedAt: string;
 }
 
-export type AnswerInputSelectedAnswer = typeof AnswerInputSelectedAnswer[keyof typeof AnswerInputSelectedAnswer];
-
-
-export const AnswerInputSelectedAnswer = {
-  A: 'A',
-  B: 'B',
-  C: 'C',
-  D: 'D',
-} as const;
-
 export interface AnswerInput {
   questionId: number;
-  selectedAnswer: AnswerInputSelectedAnswer;
+  /** @pattern ^[A-H](,[A-H]){0,7}$ */
+  selectedAnswer: string;
 }
 
 export interface SubmitTestInput {
@@ -396,7 +411,20 @@ export interface SubmitTestInput {
   durationSeconds: number;
 }
 
+export type AnswerReviewQuestionType = typeof AnswerReviewQuestionType[keyof typeof AnswerReviewQuestionType];
+
+
+export const AnswerReviewQuestionType = {
+  single: 'single',
+  multiple: 'multiple',
+} as const;
+
 export interface AnswerReview {
+  questionType?: AnswerReviewQuestionType;
+  /** @nullable */
+  options?: string[] | null;
+  marks?: number;
+  marksAwarded?: number;
   questionId: number;
   question: string;
   optionA?: string;
@@ -411,6 +439,7 @@ export interface AnswerReview {
 }
 
 export interface TestResult {
+  totalMarks?: number;
   attemptId: number;
   courseId?: number;
   courseName?: string;

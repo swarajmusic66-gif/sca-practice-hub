@@ -4,6 +4,7 @@ import { db, questionsTable, testAttemptsTable, coursesTable } from "@workspace/
 import { StartTestBody, SubmitTestBody } from "@workspace/api-zod";
 import { requireStudent } from "../middlewares/requireAuth";
 import type { JwtPayload } from "../lib/jwt";
+import { attemptMarks, gradeQuestion, reviewRow } from "../lib/scoring";
 
 /** Read student identity from JWT payload (set by requireStudent) or session fallback.
  *  Throws an error response if required fields are missing — call only inside requireStudent-guarded routes. */
@@ -49,7 +50,12 @@ router.post("/tests/start", requireStudent, async (req, res): Promise<void> => {
   }
 
   const count = Math.min(questionCount, allQuestions.length);
-  const selected = shuffle(allQuestions).slice(0, count);
+  // A new random order every time. Multiple-select questions keep their share of the test (at least 5, if the bank has them).
+  const multi = shuffle(allQuestions.filter((q) => q.questionType === "multiple"));
+  const single = shuffle(allQuestions.filter((q) => q.questionType !== "multiple"));
+  const share = Math.round((count * multi.length) / allQuestions.length);
+  const multiCount = Math.max(Math.min(multi.length, count, Math.max(share, 5)), count - single.length);
+  const selected = shuffle([...multi.slice(0, multiCount), ...single.slice(0, count - multiCount)]);
 
   // Create attempt record
   const [attempt] = await db.insert(testAttemptsTable).values({
@@ -77,6 +83,9 @@ router.post("/tests/start", requireStudent, async (req, res): Promise<void> => {
       id: q.id,
       topic: q.topic,
       question: q.question,
+      questionType: q.questionType,
+      options: q.options,
+      marks: Number(q.marks),
       optionA: q.optionA,
       optionB: q.optionB,
       optionC: q.optionC,
@@ -124,42 +133,40 @@ router.post("/tests/:attemptId/submit", requireStudent, async (req, res): Promis
   let correct = 0;
   let wrong = 0;
   let skipped = 0;
+  let marksObtained = 0;
+  let totalMarks = 0;
 
   const answerReview = questionIds.map(qid => {
     const q = questionMap.get(qid);
     if (!q) return null;
-    const selected = answerMap.get(qid) ?? null;
-    const isCorrect = selected === q.correctAnswer;
+    const selected = answerMap.get(qid) || null;
+    const { isCorrect, awarded, marks } = gradeQuestion(q, selected);
     if (!selected) skipped++;
     else if (isCorrect) correct++;
     else wrong++;
-    return {
-      questionId: qid,
-      question: q.question,
-      optionA: q.optionA,
-      optionB: q.optionB,
-      optionC: q.optionC,
-      optionD: q.optionD,
-      selectedAnswer: selected,
-      correctAnswer: q.correctAnswer,
-      isCorrect,
-      topic: q.topic,
-    };
-  }).filter(Boolean);
+    marksObtained += awarded;
+    totalMarks += marks;
+    return reviewRow(q, selected);
+  }).filter((row) => row !== null);
 
-  const score = correct;
-  const percentage = Math.round((correct / questionIds.length) * 10000) / 100;
+  marksObtained = Math.round(marksObtained * 100) / 100;
+  const percentage = totalMarks > 0 ? Math.round((marksObtained / totalMarks) * 10000) / 100 : 0;
   const completedAt = new Date();
 
   await db.update(testAttemptsTable).set({
-    score,
+    score: Math.round(marksObtained),
+    marksObtained: String(marksObtained),
+    totalMarks: String(totalMarks),
     correct,
     wrong,
     skipped,
     percentage: String(percentage),
     durationSeconds,
     status: "completed",
-    answersJson: answers,
+    answersJson: answerReview.map((r) => ({
+      questionId: r.questionId, selectedAnswer: r.selectedAnswer,
+      isCorrect: r.isCorrect, awarded: r.marksAwarded, marks: r.marks,
+    })),
     completedAt,
   }).where(eq(testAttemptsTable.id, attemptId));
 
@@ -169,7 +176,8 @@ router.post("/tests/:attemptId/submit", requireStudent, async (req, res): Promis
     attemptId,
     courseId: attempt.courseId,
     courseName: course?.courseName ?? "",
-    score,
+    score: marksObtained,
+    totalMarks,
     totalQuestions: questionIds.length,
     correct,
     wrong,
@@ -201,7 +209,7 @@ router.get("/tests/history", requireStudent, async (req, res): Promise<void> => 
     id: a.id,
     courseId: a.courseId,
     courseName: courseMap.get(a.courseId) ?? "",
-    score: a.score,
+    ...attemptMarks(a),
     totalQuestions: a.totalQuestions,
     correct: a.correct,
     wrong: a.wrong,
@@ -229,8 +237,8 @@ router.get("/tests/:attemptId", requireStudent, async (req, res): Promise<void> 
   }
 
   const questionIds = (attempt.questionsJson as number[]) ?? [];
-  const submittedAnswers = (attempt.answersJson as Array<{ questionId: number; selectedAnswer: string }>) ?? [];
-  const answerMap = new Map(submittedAnswers.map(a => [a.questionId, a.selectedAnswer]));
+  const submittedAnswers = (attempt.answersJson as Array<{ questionId: number; selectedAnswer: string | null; isCorrect?: boolean; awarded?: number; marks?: number }>) ?? [];
+  const answerMap = new Map(submittedAnswers.map(a => [a.questionId, a]));
 
   const questionsData = await db
     .select()
@@ -243,26 +251,15 @@ router.get("/tests/:attemptId", requireStudent, async (req, res): Promise<void> 
   const answerReview = questionIds.map(qid => {
     const q = questionMap.get(qid);
     if (!q) return null;
-    const selected = answerMap.get(qid) ?? null;
-    return {
-      questionId: qid,
-      question: q.question,
-      optionA: q.optionA,
-      optionB: q.optionB,
-      optionC: q.optionC,
-      optionD: q.optionD,
-      selectedAnswer: selected,
-      correctAnswer: q.correctAnswer,
-      isCorrect: selected === q.correctAnswer,
-      topic: q.topic,
-    };
+    const stored = answerMap.get(qid);
+    return reviewRow(q, stored?.selectedAnswer ?? null, stored);
   }).filter(Boolean);
 
   res.json({
     attemptId,
     courseId: attempt.courseId,
     courseName: course?.courseName ?? "",
-    score: attempt.score,
+    ...attemptMarks(attempt),
     totalQuestions: attempt.totalQuestions,
     correct: attempt.correct,
     wrong: attempt.wrong,

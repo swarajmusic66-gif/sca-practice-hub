@@ -5,8 +5,8 @@
  * MS-CIT Smart Practice Portal API
  * OpenAPI spec version: 0.1.0
  */
-import type { QuestionInputCorrectAnswer } from './questionInputCorrectAnswer';
 import type { QuestionInputDifficulty } from './questionInputDifficulty';
+import type { QuestionInputQuestionType } from './questionInputQuestionType';
 
 export interface QuestionInput {
   courseId: number;
@@ -16,6 +16,11 @@ export interface QuestionInput {
   optionB: string;
   optionC: string;
   optionD: string;
-  correctAnswer: QuestionInputCorrectAnswer;
+  correctAnswer: string;
+  questionType?: QuestionInputQuestionType;
+  /** @nullable */
+  options?: string[] | null;
+  marks?: number;
+  partialMarking?: boolean;
   difficulty: QuestionInputDifficulty;
 }

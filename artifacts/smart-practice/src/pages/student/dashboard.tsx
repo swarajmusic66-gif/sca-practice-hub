@@ -63,6 +63,7 @@ export default function StudentDashboard() {
   );
 
   const recentAttempts = historyData || [];
+  const bestScore = stats?.totalAttempts ? `${stats.highestPercentage}%` : "Not Attempted";
 
   return (
     <StudentLayout>
@@ -119,7 +120,7 @@ export default function StudentDashboard() {
                 {isLoadingStats ? (
                   <Skeleton className="h-8 w-16 mt-1" />
                 ) : (
-                  <h3 className="text-2xl font-bold">{stats?.highestPercentage || 0}%</h3>
+                  <h3 className="text-2xl font-bold">{bestScore}</h3>
                 )}
               </div>
             </CardContent>
@@ -198,7 +199,7 @@ export default function StudentDashboard() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-medium">{attempt.score} / {attempt.totalQuestions}</p>
+                        <p className="text-sm font-medium">{attempt.score} / {attempt.totalMarks ?? attempt.totalQuestions}</p>
                         <Button variant="link" size="sm" className="h-auto p-0 text-primary" asChild>
                           <Link href={`/result/${attempt.id}`}>Review</Link>
                         </Button>
@@ -262,10 +263,10 @@ export default function StudentDashboard() {
             <CardFooter className="bg-muted/50 p-4 border-t">
               <div className="w-full">
                 <div className="flex justify-between text-xs mb-1 font-medium">
-                  <span>Course Progress</span>
-                  <span>{stats?.totalAttempts ? Math.min(100, stats.totalAttempts * 5) : 0}%</span>
+                  <span>Best Test Score</span>
+                  <span>{bestScore}</span>
                 </div>
-                <Progress value={stats?.totalAttempts ? Math.min(100, stats.totalAttempts * 5) : 0} className="h-2" />
+                <Progress value={stats?.totalAttempts ? stats.highestPercentage : 0} className="h-2" />
               </div>
             </CardFooter>
           </Card>

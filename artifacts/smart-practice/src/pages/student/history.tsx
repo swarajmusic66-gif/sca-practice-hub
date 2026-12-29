@@ -131,7 +131,7 @@ export default function TestHistory() {
                           </TableCell>
                           <TableCell className="text-center">
                             <div className="font-bold text-lg">{attempt.percentage}%</div>
-                            <div className="text-xs text-muted-foreground">{attempt.score}/{attempt.totalQuestions}</div>
+                            <div className="text-xs text-muted-foreground">{attempt.score}/{attempt.totalMarks ?? attempt.totalQuestions}</div>
                           </TableCell>
                           <TableCell className="text-center">
                             <Badge variant={attempt.percentage >= 40 ? "success" : "destructive"} className="px-3">
@@ -175,7 +175,7 @@ export default function TestHistory() {
                       <div className="flex items-center justify-between text-sm bg-muted/30 p-2 rounded pt-3">
                         <div className="flex items-center gap-2">
                           <Target className="h-4 w-4 text-muted-foreground" />
-                          <span>{attempt.score}/{attempt.totalQuestions}</span>
+                          <span>{attempt.score}/{attempt.totalMarks ?? attempt.totalQuestions}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <Clock className="h-4 w-4 text-muted-foreground" />

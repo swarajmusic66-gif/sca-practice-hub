@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
@@ -84,10 +85,15 @@ export default function TestPage() {
   const handleAnswerSelect = (value: string) => {
     if (!session) return;
     const currentQ = session.questions[currentIdx];
-    setAnswers(prev => ({
-      ...prev,
-      [currentQ.id]: value
-    }));
+    setAnswers(prev => {
+      if (currentQ.questionType !== "multiple") return { ...prev, [currentQ.id]: value };
+      // Multiple-select: tick or untick, stored as "A,C".
+      const chosen = new Set((prev[currentQ.id] ?? "").split(",").filter(Boolean));
+      if (!chosen.delete(value)) chosen.add(value);
+      const next = { ...prev, [currentQ.id]: [...chosen].sort().join(",") };
+      if (!chosen.size) delete next[currentQ.id];
+      return next;
+    });
   };
 
   const handleNext = () => {
@@ -149,6 +155,9 @@ export default function TestPage() {
   const currentQuestion = session.questions[currentIdx];
   const selectedAnswer = answers[currentQuestion.id] || "";
   const answeredCount = Object.keys(answers).length;
+  const isMultiple = currentQuestion.questionType === "multiple";
+  const options = (currentQuestion.options ?? [currentQuestion.optionA, currentQuestion.optionB, currentQuestion.optionC, currentQuestion.optionD])
+    .map((text, i) => ({ id: "ABCDEFGH"[i], text }));
 
   return (
     <div className="min-h-screen bg-muted/20 flex flex-col">
@@ -216,17 +225,38 @@ export default function TestPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="flex-1">
+              {isMultiple ? (
+                <div className="space-y-3" role="group" aria-label="Select all correct answers">
+                  <p className="text-sm font-semibold text-primary">
+                    Select all that apply. More than one answer may be correct.
+                  </p>
+                  {options.map((option) => {
+                    const checked = selectedAnswer.split(",").includes(option.id);
+                    return (
+                      <div
+                        key={option.id}
+                        className={`flex items-start space-x-3 p-4 rounded-lg border transition-colors cursor-pointer hover:bg-muted/50
+                          ${checked ? 'border-primary bg-primary/5' : 'border-border'}`}
+                        onClick={() => handleAnswerSelect(option.id)}
+                      >
+                        {/* The row handles the click, so the box only shows the state. */}
+                        <Checkbox checked={checked} className="mt-1" aria-label={`${option.id}. ${option.text}`} />
+                        <span className="flex-1 text-base leading-relaxed">
+                          <span className="font-bold mr-2 text-muted-foreground">{option.id}.</span>
+                          {option.text}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
               <RadioGroup 
+                key={currentQuestion.id}
                 value={selectedAnswer} 
                 onValueChange={handleAnswerSelect}
                 className="space-y-3"
               >
-                {[
-                  { id: 'A', text: currentQuestion.optionA },
-                  { id: 'B', text: currentQuestion.optionB },
-                  { id: 'C', text: currentQuestion.optionC },
-                  { id: 'D', text: currentQuestion.optionD },
-                ].map((option) => (
+                {options.map((option) => (
                   <div 
                     key={option.id}
                     className={`flex items-start space-x-3 p-4 rounded-lg border transition-colors cursor-pointer hover:bg-muted/50
@@ -241,6 +271,7 @@ export default function TestPage() {
                   </div>
                 ))}
               </RadioGroup>
+              )}
             </CardContent>
             <CardFooter className="bg-muted/30 border-t p-4 flex justify-between">
               <Button 

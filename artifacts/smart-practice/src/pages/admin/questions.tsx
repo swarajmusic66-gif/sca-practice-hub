@@ -70,20 +70,72 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
+import { MultiOptionsEditor, OPTION_LETTERS } from "@/components/multi-options-editor";
 
 const questionSchema = z.object({
   courseId: z.coerce.number().min(1, "Course selection is required"),
   topic: z.string().min(2, "Topic is required"),
   question: z.string().min(5, "Question text is required"),
-  optionA: z.string().min(1, "Option A is required"),
-  optionB: z.string().min(1, "Option B is required"),
-  optionC: z.string().min(1, "Option C is required"),
-  optionD: z.string().min(1, "Option D is required"),
-  correctAnswer: z.enum(["A", "B", "C", "D"]),
+  questionType: z.enum(["single", "multiple"]),
+  optionA: z.string(),
+  optionB: z.string(),
+  optionC: z.string(),
+  optionD: z.string(),
+  correctAnswer: z.string(),
+  options: z.array(z.object({ text: z.string(), correct: z.boolean() })),
+  marks: z.coerce.number(),
+  partialMarking: z.boolean(),
   difficulty: z.enum(["easy", "medium", "hard"]),
+}).superRefine((v, ctx) => {
+  const fail = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (v.questionType === "single") {
+    (["A", "B", "C", "D"] as const).forEach((l) => {
+      if (!v[`option${l}`].trim()) fail([`option${l}`], `Option ${l} is required`);
+    });
+    return;
+  }
+  v.options.forEach((o, i) => { if (!o.text.trim()) fail(["options", i, "text"], "Enter the option text or delete it"); });
+  if (v.options.filter((o) => o.correct).length < 2) fail(["correctAnswer"], "Tick at least two correct answers");
+  if (!(v.marks > 0 && v.marks <= 100)) fail(["marks"], "Marks must be between 0 and 100");
 });
 
 type QuestionFormValues = z.infer<typeof questionSchema>;
+
+const blankOptions = () => [0, 1, 2, 3].map(() => ({ text: "", correct: false }));
+
+const blankQuestion = (courseId: number): QuestionFormValues => ({
+  courseId, topic: "", question: "", questionType: "single",
+  optionA: "", optionB: "", optionC: "", optionD: "", correctAnswer: "A",
+  options: blankOptions(), marks: 1, partialMarking: false, difficulty: "medium",
+});
+
+const toFormValues = (q: Question): QuestionFormValues => {
+  const multiple = q.questionType === "multiple";
+  const correct = q.correctAnswer.split(",");
+  return {
+    courseId: q.courseId, topic: q.topic, question: q.question, difficulty: q.difficulty,
+    questionType: multiple ? "multiple" : "single",
+    optionA: q.optionA, optionB: q.optionB, optionC: q.optionC, optionD: q.optionD,
+    correctAnswer: multiple ? "A" : q.correctAnswer,
+    options: multiple && q.options
+      ? q.options.map((text, i) => ({ text, correct: correct.includes(OPTION_LETTERS[i]) }))
+      : [q.optionA, q.optionB, q.optionC, q.optionD].map((text) => ({ text, correct: false })),
+    marks: q.marks ?? 1,
+    partialMarking: q.partialMarking ?? false,
+  };
+};
+
+// What the API stores: multiple-select sends the option list and the correct letters, e.g. "A,C".
+const toPayload = ({ options, ...v }: QuestionFormValues) => {
+  if (v.questionType === "single") return { ...v, options: null };
+  const text = options.map((o) => o.text.trim());
+  return {
+    ...v,
+    options: text,
+    optionA: text[0] ?? "", optionB: text[1] ?? "", optionC: text[2] ?? "", optionD: text[3] ?? "",
+    correctAnswer: options.flatMap((o, i) => (o.correct ? [OPTION_LETTERS[i]] : [])).join(","),
+  };
+};
 
 export default function AdminQuestions() {
   const { toast } = useToast();
@@ -192,49 +244,19 @@ export default function AdminQuestions() {
   // Form setup
   const form = useForm<QuestionFormValues>({
     resolver: zodResolver(questionSchema) as any,
-    defaultValues: {
-      courseId: courseFilter !== "all" ? parseInt(courseFilter) : 0,
-      topic: "",
-      question: "",
-      optionA: "",
-      optionB: "",
-      optionC: "",
-      optionD: "",
-      correctAnswer: "A",
-      difficulty: "medium",
-    },
+    defaultValues: blankQuestion(courseFilter !== "all" ? parseInt(courseFilter) : 0),
   });
+  const questionType = form.watch("questionType");
 
   // Reset form when editing changes
   useEffect(() => {
-    if (editingQuestion) {
-      form.reset({
-        courseId: editingQuestion.courseId,
-        topic: editingQuestion.topic,
-        question: editingQuestion.question,
-        optionA: editingQuestion.optionA,
-        optionB: editingQuestion.optionB,
-        optionC: editingQuestion.optionC,
-        optionD: editingQuestion.optionD,
-        correctAnswer: editingQuestion.correctAnswer,
-        difficulty: editingQuestion.difficulty,
-      });
-    } else {
-      form.reset({
-        courseId: courseFilter !== "all" ? parseInt(courseFilter) : 0,
-        topic: "",
-        question: "",
-        optionA: "",
-        optionB: "",
-        optionC: "",
-        optionD: "",
-        correctAnswer: "A",
-        difficulty: "medium",
-      });
-    }
-  }, [editingQuestion, form, courseFilter]);
+    form.reset(editingQuestion
+      ? toFormValues(editingQuestion)
+      : blankQuestion(courseFilter !== "all" ? parseInt(courseFilter) : 0));
+  }, [editingQuestion, form, courseFilter, isFormOpen]);
 
-  const onSubmit = (data: QuestionFormValues) => {
+  const onSubmit = (values: QuestionFormValues) => {
+    const data = toPayload(values);
     if (editingQuestion) {
       updateMutation.mutate({ id: editingQuestion.id, data });
     } else {
@@ -396,6 +418,11 @@ export default function AdminQuestions() {
                           >
                             {q.difficulty}
                           </Badge>
+                          {q.questionType === "multiple" && (
+                            <Badge className="text-[10px] uppercase font-bold tracking-wider">
+                              Multiple Select · {q.marks} {q.marks === 1 ? "mark" : "marks"}
+                            </Badge>
+                          )}
                         </div>
                         <p className="font-semibold text-sm md:text-base leading-snug mt-1">{q.question}</p>
                       </div>
@@ -410,8 +437,9 @@ export default function AdminQuestions() {
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 mt-3 pl-2">
-                      {['A', 'B', 'C', 'D'].map(opt => {
-                        const isCorrect = q.correctAnswer === opt;
+                      {(q.options ?? [q.optionA, q.optionB, q.optionC, q.optionD]).map((text, i) => {
+                        const opt = OPTION_LETTERS[i];
+                        const isCorrect = q.correctAnswer.split(",").includes(opt);
                         return (
                           <div 
                             key={opt} 
@@ -420,7 +448,7 @@ export default function AdminQuestions() {
                             }`}
                           >
                             <span className="font-bold opacity-50 shrink-0">{opt}.</span>
-                            <span className="line-clamp-2">{String(q[`option${opt}` as keyof Question])}</span>
+                            <span className="line-clamp-2">{text}</span>
                             {isCorrect && <CheckCircle2 className="h-3 w-3 ml-auto shrink-0 mt-0.5" />}
                           </div>
                         );
@@ -466,7 +494,7 @@ export default function AdminQuestions() {
             <DialogHeader>
               <DialogTitle>{editingQuestion ? 'Edit Question' : 'Add New Question'}</DialogTitle>
               <DialogDescription>
-                Provide the question text, options, and identify the correct answer.
+                Provide the question text, options, and identify the correct answer(s).
               </DialogDescription>
             </DialogHeader>
             <Form {...form}>
@@ -538,6 +566,27 @@ export default function AdminQuestions() {
 
                 <FormField
                   control={form.control as any}
+                  name="questionType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Question Type</FormLabel>
+                      <Select onValueChange={(v) => v && field.onChange(v)} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="single">Single Answer MCQ</SelectItem>
+                          <SelectItem value="multiple">Multiple Select MCQ</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control as any}
                   name="question"
                   render={({ field }) => (
                     <FormItem>
@@ -557,6 +606,14 @@ export default function AdminQuestions() {
                 <div className="space-y-4 border rounded-lg p-4 bg-muted/10">
                   <h4 className="font-semibold text-sm border-b pb-2">Answer Options</h4>
                   
+                  {questionType === "multiple" ? (
+                    <>
+                      <MultiOptionsEditor control={form.control as any} />
+                      {form.watch("options").filter((o) => o.correct).length < 2 && (
+                        <p className="text-sm font-medium text-destructive">{form.formState.errors.correctAnswer?.message}</p>
+                      )}
+                    </>
+                  ) : (
                   <FormField
                     control={form.control as any}
                     name="correctAnswer"
@@ -598,6 +655,7 @@ export default function AdminQuestions() {
                       </FormItem>
                     )}
                   />
+                  )}
                 </div>
 
                 <DialogFooter className="pt-2 sticky bottom-0 bg-background pb-2">

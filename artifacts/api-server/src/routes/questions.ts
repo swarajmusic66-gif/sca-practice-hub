@@ -6,6 +6,48 @@ import { requireAdmin } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
+/** Checks a complete question and returns the columns to store, or an error message. */
+function questionColumns(q: {
+  questionType?: string; options?: string[] | null; correctAnswer: string;
+  optionA: string; optionB: string; optionC: string; optionD: string;
+  marks?: number; partialMarking?: boolean;
+}) {
+  if (q.questionType !== "multiple") {
+    const four = [q.optionA, q.optionB, q.optionC, q.optionD];
+    if (!["A", "B", "C", "D"].includes(q.correctAnswer) || four.some((o) => !o.trim())) {
+      return { error: "A single-answer question needs options A to D and one correct answer" };
+    }
+    return {
+      columns: {
+        questionType: "single", options: null, correctAnswer: q.correctAnswer,
+        optionA: q.optionA, optionB: q.optionB, optionC: q.optionC, optionD: q.optionD,
+        marks: "1", partialMarking: false,
+      },
+    };
+  }
+  const options = (q.options ?? []).map((o) => o.trim());
+  if (options.length < 2 || options.length > 8 || options.some((o) => !o)) {
+    return { error: "A multiple-select question needs 2 to 8 options, none empty" };
+  }
+  const letters = [...new Set(q.correctAnswer.split(","))].sort();
+  if (letters.length < 2 || letters.some((l) => !"ABCDEFGH".slice(0, options.length).split("").includes(l))) {
+    return { error: "Mark at least two of the options as correct" };
+  }
+  const marks = q.marks ?? 1;
+  if (!(marks > 0 && marks <= 100)) return { error: "Marks must be between 0 and 100" };
+  return {
+    columns: {
+      questionType: "multiple", options, correctAnswer: letters.join(","),
+      optionA: options[0], optionB: options[1], optionC: options[2] ?? "", optionD: options[3] ?? "",
+      marks: String(marks), partialMarking: q.partialMarking ?? false,
+    },
+  };
+}
+
+function toResponse(q: typeof questionsTable.$inferSelect, courseName: string) {
+  return { ...q, marks: Number(q.marks), courseName, createdAt: q.createdAt.toISOString() };
+}
+
 // Only admins may browse the question bank (which includes correctAnswer).
 // Students obtain questions through /api/tests/start, which strips correctAnswer.
 router.get("/questions", requireAdmin, async (req, res): Promise<void> => {
@@ -49,11 +91,7 @@ router.get("/questions", requireAdmin, async (req, res): Promise<void> => {
   const courseMap = new Map(courses.map(c => [c.id, c.courseName]));
 
   res.json({
-    questions: questions.map(q => ({
-      ...q,
-      courseName: courseMap.get(q.courseId) ?? "",
-      createdAt: q.createdAt.toISOString(),
-    })),
+    questions: questions.map(q => toResponse(q, courseMap.get(q.courseId) ?? "")),
     total: totalRow?.count ?? 0,
   });
 });
@@ -72,16 +110,15 @@ router.post("/questions/bulk-upload", requireAdmin, async (req, res): Promise<vo
 
   for (let i = 0; i < questions.length; i++) {
     try {
+      // Bulk upload stays single-answer only.
+      const { columns, error } = questionColumns({ ...questions[i], questionType: "single" });
+      if (!columns) throw new Error(error);
       await db.insert(questionsTable).values({
         courseId: courseId,
         topic: questions[i].topic,
         question: questions[i].question,
-        optionA: questions[i].optionA,
-        optionB: questions[i].optionB,
-        optionC: questions[i].optionC,
-        optionD: questions[i].optionD,
-        correctAnswer: questions[i].correctAnswer,
         difficulty: questions[i].difficulty,
+        ...columns,
       });
       inserted++;
     } catch (e) {
@@ -100,25 +137,20 @@ router.post("/questions", requireAdmin, async (req, res): Promise<void> => {
     return;
   }
 
+  const { columns, error } = questionColumns(parsed.data);
+  if (!columns) { res.status(400).json({ error }); return; }
+
   const [course] = await db.select().from(coursesTable).where(eq(coursesTable.id, parsed.data.courseId)).limit(1);
 
   const [question] = await db.insert(questionsTable).values({
     courseId: parsed.data.courseId,
     topic: parsed.data.topic,
     question: parsed.data.question,
-    optionA: parsed.data.optionA,
-    optionB: parsed.data.optionB,
-    optionC: parsed.data.optionC,
-    optionD: parsed.data.optionD,
-    correctAnswer: parsed.data.correctAnswer,
     difficulty: parsed.data.difficulty,
+    ...columns,
   }).returning();
 
-  res.status(201).json({
-    ...question,
-    courseName: course?.courseName ?? "",
-    createdAt: question.createdAt.toISOString(),
-  });
+  res.status(201).json(toResponse(question, course?.courseName ?? ""));
 });
 
 router.patch("/questions/:id", requireAdmin, async (req, res): Promise<void> => {
@@ -129,11 +161,20 @@ router.patch("/questions/:id", requireAdmin, async (req, res): Promise<void> => 
   const parsed = UpdateQuestionBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
 
-  const [question] = await db.update(questionsTable).set(parsed.data).where(eq(questionsTable.id, id)).returning();
-  if (!question) { res.status(404).json({ error: "Question not found" }); return; }
+  const [existing] = await db.select().from(questionsTable).where(eq(questionsTable.id, id)).limit(1);
+  if (!existing) { res.status(404).json({ error: "Question not found" }); return; }
+
+  const { columns, error } = questionColumns({ ...existing, marks: Number(existing.marks), ...parsed.data });
+  if (!columns) { res.status(400).json({ error }); return; }
+  const { topic, question: text, difficulty } = parsed.data;
+
+  const [question] = await db.update(questionsTable)
+    .set({ topic, question: text, difficulty, ...columns })
+    .where(eq(questionsTable.id, id))
+    .returning();
 
   const [course] = await db.select().from(coursesTable).where(eq(coursesTable.id, question.courseId)).limit(1);
-  res.json({ ...question, courseName: course?.courseName ?? "", createdAt: question.createdAt.toISOString() });
+  res.json(toResponse(question, course?.courseName ?? ""));
 });
 
 router.delete("/questions/:id", requireAdmin, async (req, res): Promise<void> => {

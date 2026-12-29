@@ -1,10 +1,11 @@
 import { Router, type IRouter, type Response } from "express";
-import { eq, ilike, and, desc } from "drizzle-orm";
+import { eq, ilike, and, desc, max } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { db, studentsTable, coursesTable, testAttemptsTable } from "@workspace/db";
 import { CreateStudentBody, UpdateStudentBody, BulkCreateStudentsBody } from "@workspace/api-zod";
 import { requireAdmin, requireAnyAuth } from "../middlewares/requireAuth";
 import { encryptPassword, decryptPassword } from "../lib/password-vault";
+import { attemptMarks } from "../lib/scoring";
 
 const router: IRouter = Router();
 
@@ -74,7 +75,17 @@ router.get("/students", requireAdmin, async (req, res): Promise<void> => {
   const courses = await db.select().from(coursesTable);
   const courseMap = new Map(courses.map(c => [c.id, c.courseName]));
 
-  res.json(students.map(s => buildStudentResponse(s, courseMap.get(s.courseId) ?? "")));
+  const bestRows = await db
+    .select({ studentId: testAttemptsTable.studentId, best: max(testAttemptsTable.percentage) })
+    .from(testAttemptsTable)
+    .where(eq(testAttemptsTable.status, "completed"))
+    .groupBy(testAttemptsTable.studentId);
+  const bestMap = new Map(bestRows.map(r => [r.studentId, Number(r.best)]));
+
+  res.json(students.map(s => ({
+    ...buildStudentResponse(s, courseMap.get(s.courseId) ?? ""),
+    bestPercentage: bestMap.get(s.id) ?? null,
+  })));
 });
 
 router.post("/students", requireAdmin, async (req, res): Promise<void> => {
@@ -287,8 +298,9 @@ router.get("/students/:id/stats", requireAnyAuth, async (req, res): Promise<void
     .orderBy(desc(testAttemptsTable.completedAt));
 
   const totalAttempts = attempts.length;
-  const highestScore = totalAttempts > 0 ? Math.max(...attempts.map(a => a.score)) : 0;
-  const averageScore = totalAttempts > 0 ? attempts.reduce((sum, a) => sum + a.score, 0) / totalAttempts : 0;
+  const scores = attempts.map(a => attemptMarks(a).score);
+  const highestScore = totalAttempts > 0 ? Math.max(...scores) : 0;
+  const averageScore = totalAttempts > 0 ? scores.reduce((sum, n) => sum + n, 0) / totalAttempts : 0;
   const highestPercentage = totalAttempts > 0 ? Math.max(...attempts.map(a => parseFloat(String(a.percentage)))) : 0;
   const averagePercentage = totalAttempts > 0 ? attempts.reduce((sum, a) => sum + parseFloat(String(a.percentage)), 0) / totalAttempts : 0;
 
@@ -296,7 +308,7 @@ router.get("/students/:id/stats", requireAnyAuth, async (req, res): Promise<void
     id: a.id,
     courseId: a.courseId,
     courseName: "",
-    score: a.score,
+    ...attemptMarks(a),
     totalQuestions: a.totalQuestions,
     correct: a.correct,
     wrong: a.wrong,

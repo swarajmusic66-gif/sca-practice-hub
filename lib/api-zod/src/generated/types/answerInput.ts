@@ -5,9 +5,9 @@
  * MS-CIT Smart Practice Portal API
  * OpenAPI spec version: 0.1.0
  */
-import type { AnswerInputSelectedAnswer } from './answerInputSelectedAnswer';
 
 export interface AnswerInput {
   questionId: number;
-  selectedAnswer: AnswerInputSelectedAnswer;
+  /** @pattern ^[A-H](,[A-H]){0,7}$ */
+  selectedAnswer: string;
 }

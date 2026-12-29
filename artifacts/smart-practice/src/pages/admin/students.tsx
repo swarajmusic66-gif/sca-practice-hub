@@ -340,6 +340,7 @@ export default function AdminStudents() {
                       <TableHead>Contact</TableHead>
                       <TableHead>Course</TableHead>
                       <TableHead>Batch</TableHead>
+                      <TableHead>Best Score</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -359,6 +360,9 @@ export default function AdminStudents() {
                           <Badge variant="outline" className="bg-blue-50/50 truncate max-w-[150px]">{student.courseName}</Badge>
                         </TableCell>
                         <TableCell className="text-sm">{student.batch}</TableCell>
+                        <TableCell className="text-sm font-semibold whitespace-nowrap">
+                          {student.bestPercentage != null ? `${student.bestPercentage}%` : <span className="font-normal text-muted-foreground">Not Attempted</span>}
+                        </TableCell>
                         <TableCell className="text-right">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>

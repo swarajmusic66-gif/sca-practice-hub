@@ -7,6 +7,7 @@
  */
 
 export interface TestAttempt {
+  totalMarks?: number;
   id: number;
   courseId: number;
   courseName: string;

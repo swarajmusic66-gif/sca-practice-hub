@@ -5,8 +5,13 @@
  * MS-CIT Smart Practice Portal API
  * OpenAPI spec version: 0.1.0
  */
+import type { TestQuestionQuestionType } from './testQuestionQuestionType';
 
 export interface TestQuestion {
+  questionType?: TestQuestionQuestionType;
+  /** @nullable */
+  options?: string[] | null;
+  marks?: number;
   id: number;
   topic: string;
   question: string;

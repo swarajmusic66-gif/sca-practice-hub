@@ -118,7 +118,7 @@ export default function TestResult() {
                 
                 <div className="mt-6 flex items-center gap-2 text-sm font-medium">
                   <Trophy className={`h-4 w-4 ${isPassing ? 'text-green-500' : 'text-red-500'}`} />
-                  <span>Score: {result.score} / {result.totalQuestions}</span>
+                  <span>Score: {result.score} / {result.totalMarks ?? result.totalQuestions}</span>
                 </div>
               </div>
               
@@ -218,6 +218,8 @@ export default function TestResult() {
                       <div className="shrink-0 mt-1">
                         {ans.isCorrect ? (
                           <CheckCircle2 className="h-6 w-6 text-green-500" />
+                        ) : (ans.marksAwarded ?? 0) > 0 ? (
+                          <MinusCircle className="h-6 w-6 text-amber-500" />
                         ) : !ans.selectedAnswer ? (
                           <MinusCircle className="h-6 w-6 text-muted-foreground" />
                         ) : (
@@ -230,17 +232,21 @@ export default function TestResult() {
                           <div className="flex items-center gap-2 mb-1">
                             <span className="font-bold text-sm text-muted-foreground">Q{idx + 1}.</span>
                             <Badge variant="outline" className="text-xs font-normal text-muted-foreground">{ans.topic}</Badge>
+                            {ans.questionType === "multiple" && (
+                              <Badge variant="outline" className="text-xs font-normal text-muted-foreground">
+                                Multiple Select · {ans.marksAwarded} / {ans.marks} marks
+                              </Badge>
+                            )}
                           </div>
                           <p className="font-medium text-base">{ans.question}</p>
                         </div>
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                          {['A', 'B', 'C', 'D'].map(opt => {
-                            const optionText = ans[`option${opt}` as keyof typeof ans];
+                          {(ans.options ?? [ans.optionA, ans.optionB, ans.optionC, ans.optionD]).map((optionText, i) => {
                             if (!optionText) return null;
-                            
-                            const isSelected = ans.selectedAnswer === opt;
-                            const isCorrect = ans.correctAnswer === opt;
+                            const opt = "ABCDEFGH"[i];
+                            const isSelected = (ans.selectedAnswer ?? "").split(",").includes(opt);
+                            const isCorrect = ans.correctAnswer.split(",").includes(opt);
                             
                             let boxClass = "border p-3 rounded-md flex gap-3 ";
                             
@@ -255,7 +261,10 @@ export default function TestResult() {
                             return (
                               <div key={opt} className={boxClass}>
                                 <span className="font-bold w-5 shrink-0">{opt}.</span>
-                                <span>{String(optionText)}</span>
+                                <span>
+                                  {optionText}
+                                  {isSelected && ans.questionType === "multiple" && <span className="block text-xs opacity-70">Your choice</span>}
+                                </span>
                                 {isCorrect && <CheckCircle2 className="h-4 w-4 ml-auto text-green-600 dark:text-green-400 shrink-0" />}
                                 {isSelected && !isCorrect && <XCircle className="h-4 w-4 ml-auto text-red-600 dark:text-red-400 shrink-0" />}
                               </div>

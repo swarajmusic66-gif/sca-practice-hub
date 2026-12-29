@@ -203,6 +203,7 @@ export const ListStudentsQueryParams = zod.object({
 })
 
 export const ListStudentsResponseItem = zod.object({
+  "bestPercentage": zod.number().nullish(),
   "id": zod.number(),
   "studentId": zod.string().describe('Auto-generated, e.g. MSCIT-2026-0001'),
   "fullName": zod.string(),
@@ -241,6 +242,7 @@ export const CreateStudentBody = zod.object({
 })
 
 export const CreateStudentResponse = zod.object({
+  "bestPercentage": zod.number().nullish(),
   "id": zod.number(),
   "studentId": zod.string().describe('Auto-generated, e.g. MSCIT-2026-0001'),
   "fullName": zod.string(),
@@ -269,6 +271,7 @@ export const GetStudentParams = zod.object({
 })
 
 export const GetStudentResponse = zod.object({
+  "bestPercentage": zod.number().nullish(),
   "id": zod.number(),
   "studentId": zod.string().describe('Auto-generated, e.g. MSCIT-2026-0001'),
   "fullName": zod.string(),
@@ -310,6 +313,7 @@ export const UpdateStudentBody = zod.object({
 })
 
 export const UpdateStudentResponse = zod.object({
+  "bestPercentage": zod.number().nullish(),
   "id": zod.number(),
   "studentId": zod.string().describe('Auto-generated, e.g. MSCIT-2026-0001'),
   "fullName": zod.string(),
@@ -422,6 +426,7 @@ export const GetStudentStatsResponse = zod.object({
   "highestPercentage": zod.number(),
   "averagePercentage": zod.number(),
   "recentAttempts": zod.array(zod.object({
+  "totalMarks": zod.number().optional(),
   "id": zod.number(),
   "courseId": zod.number(),
   "courseName": zod.string(),
@@ -460,7 +465,11 @@ export const ListQuestionsResponse = zod.object({
   "optionB": zod.string(),
   "optionC": zod.string(),
   "optionD": zod.string(),
-  "correctAnswer": zod.enum(['A', 'B', 'C', 'D']),
+  "correctAnswer": zod.string(),
+  "questionType": zod.enum(['single', 'multiple']).optional(),
+  "options": zod.array(zod.string()).nullish(),
+  "marks": zod.number().optional(),
+  "partialMarking": zod.boolean().optional(),
   "difficulty": zod.enum(['easy', 'medium', 'hard']),
   "createdAt": zod.coerce.date()
 })),
@@ -479,7 +488,11 @@ export const CreateQuestionBody = zod.object({
   "optionB": zod.string(),
   "optionC": zod.string(),
   "optionD": zod.string(),
-  "correctAnswer": zod.enum(['A', 'B', 'C', 'D']),
+  "correctAnswer": zod.string(),
+  "questionType": zod.enum(['single', 'multiple']).optional(),
+  "options": zod.array(zod.string()).nullish(),
+  "marks": zod.number().optional(),
+  "partialMarking": zod.boolean().optional(),
   "difficulty": zod.enum(['easy', 'medium', 'hard'])
 })
 
@@ -493,7 +506,11 @@ export const CreateQuestionResponse = zod.object({
   "optionB": zod.string(),
   "optionC": zod.string(),
   "optionD": zod.string(),
-  "correctAnswer": zod.enum(['A', 'B', 'C', 'D']),
+  "correctAnswer": zod.string(),
+  "questionType": zod.enum(['single', 'multiple']).optional(),
+  "options": zod.array(zod.string()).nullish(),
+  "marks": zod.number().optional(),
+  "partialMarking": zod.boolean().optional(),
   "difficulty": zod.enum(['easy', 'medium', 'hard']),
   "createdAt": zod.coerce.date()
 })
@@ -512,7 +529,11 @@ export const BulkUploadQuestionsBody = zod.object({
   "optionB": zod.string(),
   "optionC": zod.string(),
   "optionD": zod.string(),
-  "correctAnswer": zod.enum(['A', 'B', 'C', 'D']),
+  "correctAnswer": zod.string(),
+  "questionType": zod.enum(['single', 'multiple']).optional(),
+  "options": zod.array(zod.string()).nullish(),
+  "marks": zod.number().optional(),
+  "partialMarking": zod.boolean().optional(),
   "difficulty": zod.enum(['easy', 'medium', 'hard'])
 }))
 })
@@ -538,7 +559,11 @@ export const UpdateQuestionBody = zod.object({
   "optionB": zod.string().optional(),
   "optionC": zod.string().optional(),
   "optionD": zod.string().optional(),
-  "correctAnswer": zod.enum(['A', 'B', 'C', 'D']).optional(),
+  "correctAnswer": zod.string().optional(),
+  "questionType": zod.enum(['single', 'multiple']).optional(),
+  "options": zod.array(zod.string()).nullish(),
+  "marks": zod.number().optional(),
+  "partialMarking": zod.boolean().optional(),
   "difficulty": zod.enum(['easy', 'medium', 'hard']).optional()
 })
 
@@ -552,7 +577,11 @@ export const UpdateQuestionResponse = zod.object({
   "optionB": zod.string(),
   "optionC": zod.string(),
   "optionD": zod.string(),
-  "correctAnswer": zod.enum(['A', 'B', 'C', 'D']),
+  "correctAnswer": zod.string(),
+  "questionType": zod.enum(['single', 'multiple']).optional(),
+  "options": zod.array(zod.string()).nullish(),
+  "marks": zod.number().optional(),
+  "partialMarking": zod.boolean().optional(),
   "difficulty": zod.enum(['easy', 'medium', 'hard']),
   "createdAt": zod.coerce.date()
 })
@@ -584,6 +613,9 @@ export const StartTestResponse = zod.object({
   "courseId": zod.number(),
   "courseName": zod.string(),
   "questions": zod.array(zod.object({
+  "questionType": zod.enum(['single', 'multiple']).optional(),
+  "options": zod.array(zod.string()).nullish(),
+  "marks": zod.number().optional(),
   "id": zod.number(),
   "topic": zod.string(),
   "question": zod.string(),
@@ -604,15 +636,19 @@ export const SubmitTestParams = zod.object({
   "attemptId": zod.coerce.number()
 })
 
+export const submitTestBodyAnswersItemSelectedAnswerRegExp = new RegExp('^[A-H](,[A-H]){0,7}$');
+
+
 export const SubmitTestBody = zod.object({
   "answers": zod.array(zod.object({
   "questionId": zod.number(),
-  "selectedAnswer": zod.enum(['A', 'B', 'C', 'D'])
+  "selectedAnswer": zod.string().regex(submitTestBodyAnswersItemSelectedAnswerRegExp)
 })),
   "durationSeconds": zod.number()
 })
 
 export const SubmitTestResponse = zod.object({
+  "totalMarks": zod.number().optional(),
   "attemptId": zod.number(),
   "courseId": zod.number().optional(),
   "courseName": zod.string().optional(),
@@ -625,6 +661,10 @@ export const SubmitTestResponse = zod.object({
   "durationSeconds": zod.number(),
   "completedAt": zod.coerce.date(),
   "answers": zod.array(zod.object({
+  "questionType": zod.enum(['single', 'multiple']).optional(),
+  "options": zod.array(zod.string()).nullish(),
+  "marks": zod.number().optional(),
+  "marksAwarded": zod.number().optional(),
   "questionId": zod.number(),
   "question": zod.string(),
   "optionA": zod.string().optional(),
@@ -648,6 +688,7 @@ export const GetTestHistoryQueryParams = zod.object({
 })
 
 export const GetTestHistoryResponseItem = zod.object({
+  "totalMarks": zod.number().optional(),
   "id": zod.number(),
   "courseId": zod.number(),
   "courseName": zod.string(),
@@ -671,6 +712,7 @@ export const GetTestAttemptParams = zod.object({
 })
 
 export const GetTestAttemptResponse = zod.object({
+  "totalMarks": zod.number().optional(),
   "attemptId": zod.number(),
   "courseId": zod.number().optional(),
   "courseName": zod.string().optional(),
@@ -683,6 +725,10 @@ export const GetTestAttemptResponse = zod.object({
   "durationSeconds": zod.number(),
   "completedAt": zod.coerce.date(),
   "answers": zod.array(zod.object({
+  "questionType": zod.enum(['single', 'multiple']).optional(),
+  "options": zod.array(zod.string()).nullish(),
+  "marks": zod.number().optional(),
+  "marksAwarded": zod.number().optional(),
   "questionId": zod.number(),
   "question": zod.string(),
   "optionA": zod.string().optional(),

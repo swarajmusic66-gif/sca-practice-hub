@@ -8,6 +8,7 @@
 import type { AnswerReview } from './answerReview';
 
 export interface TestResult {
+  totalMarks?: number;
   attemptId: number;
   courseId?: number;
   courseName?: string;

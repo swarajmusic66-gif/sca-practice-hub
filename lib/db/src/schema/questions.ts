@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, integer } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, integer, jsonb, numeric, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -13,6 +13,11 @@ export const questionsTable = pgTable("questions", {
   optionD: text("option_d").notNull(),
   correctAnswer: text("correct_answer").notNull(),
   difficulty: text("difficulty").notNull().default("medium"),
+  questionType: text("question_type").notNull().default("single"),
+  // Multiple-select only: every option in order (A, B, C ...). correctAnswer then holds e.g. "A,C".
+  options: jsonb("options").$type<string[]>(),
+  marks: numeric("marks", { precision: 6, scale: 2 }).notNull().default("1"),
+  partialMarking: boolean("partial_marking").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

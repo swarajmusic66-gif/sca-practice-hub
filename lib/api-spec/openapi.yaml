@@ -836,6 +836,8 @@ components:
       type: object
       required: [id, studentId, fullName, mobile, courseId, courseName, batch, admissionDate, createdAt]
       properties:
+        bestPercentage:
+          type: ["number", "null"]
         id:
           type: integer
         studentId:
@@ -1002,7 +1004,7 @@ components:
         totalAttempts:
           type: integer
         highestScore:
-          type: integer
+          type: number
         averageScore:
           type: number
         highestPercentage:
@@ -1039,7 +1041,17 @@ components:
           type: string
         correctAnswer:
           type: string
-          enum: [A, B, C, D]
+        questionType:
+          type: string
+          enum: [single, multiple]
+        options:
+          type: ["array", "null"]
+          items:
+            type: string
+        marks:
+          type: number
+        partialMarking:
+          type: boolean
         difficulty:
           type: string
           enum: [easy, medium, hard]
@@ -1067,7 +1079,17 @@ components:
           type: string
         correctAnswer:
           type: string
-          enum: [A, B, C, D]
+        questionType:
+          type: string
+          enum: [single, multiple]
+        options:
+          type: ["array", "null"]
+          items:
+            type: string
+        marks:
+          type: number
+        partialMarking:
+          type: boolean
         difficulty:
           type: string
           enum: [easy, medium, hard]
@@ -1089,7 +1111,17 @@ components:
           type: string
         correctAnswer:
           type: string
-          enum: [A, B, C, D]
+        questionType:
+          type: string
+          enum: [single, multiple]
+        options:
+          type: ["array", "null"]
+          items:
+            type: string
+        marks:
+          type: number
+        partialMarking:
+          type: boolean
         difficulty:
           type: string
           enum: [easy, medium, hard]
@@ -1142,6 +1174,15 @@ components:
       type: object
       required: [id, topic, question, optionA, optionB, optionC, optionD]
       properties:
+        questionType:
+          type: string
+          enum: [single, multiple]
+        options:
+          type: ["array", "null"]
+          items:
+            type: string
+        marks:
+          type: number
         id:
           type: integer
         topic:
@@ -1185,7 +1226,7 @@ components:
           type: integer
         selectedAnswer:
           type: string
-          enum: [A, B, C, D]
+          pattern: "^[A-H](,[A-H]){0,7}$"
 
     SubmitTestInput:
       type: object
@@ -1202,6 +1243,17 @@ components:
       type: object
       required: [questionId, question, selectedAnswer, correctAnswer, isCorrect, topic]
       properties:
+        questionType:
+          type: string
+          enum: [single, multiple]
+        options:
+          type: ["array", "null"]
+          items:
+            type: string
+        marks:
+          type: number
+        marksAwarded:
+          type: number
         questionId:
           type: integer
         question:
@@ -1227,6 +1279,8 @@ components:
       type: object
       required: [attemptId, score, totalQuestions, correct, wrong, skipped, percentage, durationSeconds, completedAt, answers]
       properties:
+        totalMarks:
+          type: number
         attemptId:
           type: integer
         courseId:
@@ -1234,7 +1288,7 @@ components:
         courseName:
           type: string
         score:
-          type: integer
+          type: number
         totalQuestions:
           type: integer
         correct:
@@ -1259,6 +1313,8 @@ components:
       type: object
       required: [id, courseId, courseName, score, totalQuestions, correct, wrong, percentage, durationSeconds, completedAt]
       properties:
+        totalMarks:
+          type: number
         id:
           type: integer
         courseId:
@@ -1266,7 +1322,7 @@ components:
         courseName:
           type: string
         score:
-          type: integer
+          type: number
         totalQuestions:
           type: integer
         correct:

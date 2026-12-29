@@ -5,8 +5,14 @@
  * MS-CIT Smart Practice Portal API
  * OpenAPI spec version: 0.1.0
  */
+import type { AnswerReviewQuestionType } from './answerReviewQuestionType';
 
 export interface AnswerReview {
+  questionType?: AnswerReviewQuestionType;
+  /** @nullable */
+  options?: string[] | null;
+  marks?: number;
+  marksAwarded?: number;
   questionId: number;
   question: string;
   optionA?: string;
