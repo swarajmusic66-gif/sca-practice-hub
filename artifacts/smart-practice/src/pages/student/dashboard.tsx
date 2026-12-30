@@ -1,5 +1,4 @@
 import { Link, useLocation } from "wouter";
-import { format } from "date-fns";
 import { 
   PlayCircle, 
   Award, 
@@ -26,10 +25,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
+import { useLanguage } from "@/lib/i18n";
+import { LanguageSelect } from "@/components/language-select";
 
 export default function StudentDashboard() {
   const [, setLocation] = useLocation();
   const { data: user } = useGetMe();
+  const { t, courseName, formatDate } = useLanguage();
   
   const { data: stats, isLoading: isLoadingStats } = useGetStudentStats(
     user?.studentDbId || 0,
@@ -63,7 +65,7 @@ export default function StudentDashboard() {
   );
 
   const recentAttempts = historyData || [];
-  const bestScore = stats?.totalAttempts ? `${stats.highestPercentage}%` : "Not Attempted";
+  const bestScore = stats?.totalAttempts ? `${stats.highestPercentage}%` : t("notAttempted");
 
   return (
     <StudentLayout>
@@ -75,10 +77,10 @@ export default function StudentDashboard() {
           
           <div className="relative z-10">
             <h1 className="text-3xl md:text-4xl font-bold tracking-tight mb-2">
-              Welcome back, {user?.fullName?.split(' ')[0]}!
+              {t("welcome", { name: user?.fullName?.split(' ')[0] ?? "" })}
             </h1>
             <p className="text-primary-foreground/80 max-w-xl mb-6 text-lg">
-              Ready to continue your preparation for the {user?.courseName} examination?
+              {t("ready", { course: courseName(user?.courseId ?? undefined, user?.courseName ?? "") })}
             </p>
             
             <Button 
@@ -87,8 +89,9 @@ export default function StudentDashboard() {
               onClick={() => setLocation("/test")}
             >
               <PlayCircle className="mr-2 h-5 w-5" />
-              Start Practice Test
+              {t("startPractice")}
             </Button>
+            <LanguageSelect className="mt-4 flex text-primary-foreground" />
           </div>
         </div>
 
@@ -100,7 +103,7 @@ export default function StudentDashboard() {
                 <Target className="h-6 w-6" />
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Tests Taken</p>
+                <p className="text-sm font-medium text-muted-foreground">{t("testsTaken")}</p>
                 {isLoadingStats ? (
                   <Skeleton className="h-8 w-16 mt-1" />
                 ) : (
@@ -116,7 +119,7 @@ export default function StudentDashboard() {
                 <Award className="h-6 w-6 text-accent" />
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Highest Score</p>
+                <p className="text-sm font-medium text-muted-foreground">{t("highestScore")}</p>
                 {isLoadingStats ? (
                   <Skeleton className="h-8 w-16 mt-1" />
                 ) : (
@@ -132,7 +135,7 @@ export default function StudentDashboard() {
                 <TrendingUp className="h-6 w-6" />
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Average Score</p>
+                <p className="text-sm font-medium text-muted-foreground">{t("averageScore")}</p>
                 {isLoadingStats ? (
                   <Skeleton className="h-8 w-16 mt-1" />
                 ) : (
@@ -148,7 +151,7 @@ export default function StudentDashboard() {
                 <Clock className="h-6 w-6" />
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Latest Score</p>
+                <p className="text-sm font-medium text-muted-foreground">{t("latestScore")}</p>
                 {isLoadingStats ? (
                   <Skeleton className="h-8 w-16 mt-1" />
                 ) : (
@@ -166,19 +169,19 @@ export default function StudentDashboard() {
           <Card className="lg:col-span-2 shadow-sm border-t-2 border-t-primary">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <div className="space-y-1">
-                <CardTitle>Recent Attempts</CardTitle>
-                <CardDescription>Your latest practice test results</CardDescription>
+                <CardTitle>{t("recentAttempts")}</CardTitle>
+                <CardDescription>{t("recentSubtitle")}</CardDescription>
               </div>
               <Button variant="outline" size="sm" asChild>
-                <Link href="/history">View All</Link>
+                <Link href="/history">{t("viewAll")}</Link>
               </Button>
             </CardHeader>
             <CardContent>
               {recentAttempts.length === 0 ? (
                 <div className="text-center py-10">
                   <History className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-20" />
-                  <p className="text-muted-foreground font-medium">No tests taken yet</p>
-                  <p className="text-sm text-muted-foreground mt-1">Take your first practice test to see results here.</p>
+                  <p className="text-muted-foreground font-medium">{t("noTests")}</p>
+                  <p className="text-sm text-muted-foreground mt-1">{t("noTestsHint")}</p>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -192,16 +195,16 @@ export default function StudentDashboard() {
                           {attempt.percentage}%
                         </div>
                         <div>
-                          <p className="font-semibold">{attempt.courseName}</p>
+                          <p className="font-semibold">{courseName(attempt.courseId, attempt.courseName)}</p>
                           <p className="text-xs text-muted-foreground">
-                            {format(new Date(attempt.completedAt), "MMM d, yyyy • h:mm a")}
+                            {formatDate(attempt.completedAt, "dateTime")}
                           </p>
                         </div>
                       </div>
                       <div className="text-right">
                         <p className="text-sm font-medium">{attempt.score} / {attempt.totalMarks ?? attempt.totalQuestions}</p>
                         <Button variant="link" size="sm" className="h-auto p-0 text-primary" asChild>
-                          <Link href={`/result/${attempt.id}`}>Review</Link>
+                          <Link href={`/result/${attempt.id}`}>{t("review")}</Link>
                         </Button>
                       </div>
                     </div>
@@ -214,7 +217,7 @@ export default function StudentDashboard() {
           {/* Course Info */}
           <Card className="shadow-sm border-t-2 border-t-accent">
             <CardHeader>
-              <CardTitle>Course Information</CardTitle>
+              <CardTitle>{t("courseInfo")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {isLoadingCourse ? (
@@ -226,7 +229,7 @@ export default function StudentDashboard() {
               ) : course ? (
                 <>
                   <div>
-                    <h4 className="text-lg font-semibold">{course.courseName}</h4>
+                    <h4 className="text-lg font-semibold">{courseName(course.id, course.courseName)}</h4>
                     <p className="text-sm text-muted-foreground">{course.courseCode}</p>
                   </div>
                   
@@ -234,36 +237,36 @@ export default function StudentDashboard() {
                     <div className="flex items-center gap-3">
                       <UserCircle className="h-4 w-4 text-muted-foreground" />
                       <div className="text-sm">
-                        <p className="text-muted-foreground text-xs">Trainer</p>
-                        <p className="font-medium">{course.trainerName || "Unassigned"}</p>
+                        <p className="text-muted-foreground text-xs">{t("trainer")}</p>
+                        <p className="font-medium">{course.trainerName || t("unassigned")}</p>
                       </div>
                     </div>
                     
                     <div className="flex items-center gap-3">
                       <Calendar className="h-4 w-4 text-muted-foreground" />
                       <div className="text-sm">
-                        <p className="text-muted-foreground text-xs">Duration</p>
-                        <p className="font-medium">{course.duration || "N/A"}</p>
+                        <p className="text-muted-foreground text-xs">{t("duration")}</p>
+                        <p className="font-medium">{course.duration || "—"}</p>
                       </div>
                     </div>
                     
                     <div className="flex items-center gap-3">
                       <BookOpen className="h-4 w-4 text-muted-foreground" />
                       <div className="text-sm">
-                        <p className="text-muted-foreground text-xs">Question Bank</p>
-                        <p className="font-medium">{course.questionCount} Questions Available</p>
+                        <p className="text-muted-foreground text-xs">{t("questionBank")}</p>
+                        <p className="font-medium">{t("questionsAvailable", { count: course.questionCount ?? 0 })}</p>
                       </div>
                     </div>
                   </div>
                 </>
               ) : (
-                <p className="text-sm text-muted-foreground">Course information not available.</p>
+                <p className="text-sm text-muted-foreground">{t("courseUnavailable")}</p>
               )}
             </CardContent>
             <CardFooter className="bg-muted/50 p-4 border-t">
               <div className="w-full">
                 <div className="flex justify-between text-xs mb-1 font-medium">
-                  <span>Best Test Score</span>
+                  <span>{t("bestScore")}</span>
                   <span>{bestScore}</span>
                 </div>
                 <Progress value={stats?.totalAttempts ? stats.highestPercentage : 0} className="h-2" />

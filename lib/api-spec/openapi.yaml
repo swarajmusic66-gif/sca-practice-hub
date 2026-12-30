@@ -547,6 +547,36 @@ paths:
                 $ref: "#/components/schemas/SuccessResponse"
 
   # ── TESTS ──────────────────────────────────────────────────────────────────
+  /language:
+    get:
+      operationId: getLanguage
+      tags: [tests]
+      summary: The student's chosen language and the ones their course supports
+      responses:
+        "200":
+          description: Language state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LanguageState"
+    put:
+      operationId: setLanguage
+      tags: [tests]
+      summary: Remember the student's language
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LanguageInput"
+      responses:
+        "200":
+          description: Language state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LanguageState"
+
   /tests/start:
     post:
       operationId: startTest
@@ -697,6 +727,67 @@ paths:
 
 components:
   schemas:
+    Translations:
+      type: ["object", "null"]
+      properties:
+        hi:
+          $ref: "#/components/schemas/QuestionTranslation"
+        mr:
+          $ref: "#/components/schemas/QuestionTranslation"
+
+    QuestionTranslation:
+      type: object
+      required: [topic, question, options]
+      properties:
+        topic:
+          type: string
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+
+    NameTranslations:
+      type: ["object", "null"]
+      properties:
+        hi:
+          type: string
+        mr:
+          type: string
+
+    Language:
+      type: string
+      enum: [en, hi, mr]
+
+    LanguageInput:
+      type: object
+      required: [language]
+      properties:
+        language:
+          $ref: "#/components/schemas/Language"
+
+    LanguageState:
+      type: object
+      required: [language, available, courses]
+      properties:
+        language:
+          $ref: "#/components/schemas/Language"
+        available:
+          type: array
+          items:
+            $ref: "#/components/schemas/Language"
+        courses:
+          type: array
+          items:
+            type: object
+            required: [id, names]
+            properties:
+              id:
+                type: integer
+              names:
+                $ref: "#/components/schemas/NameTranslations"
+
     HealthStatus:
       type: object
       properties:
@@ -773,6 +864,8 @@ components:
       type: object
       required: [id, courseCode, courseName, status, createdAt]
       properties:
+        nameTranslations:
+          $ref: "#/components/schemas/NameTranslations"
         id:
           type: integer
         courseCode:
@@ -800,6 +893,8 @@ components:
       type: object
       required: [courseCode, courseName]
       properties:
+        nameTranslations:
+          $ref: "#/components/schemas/NameTranslations"
         courseCode:
           type: string
         courseName:
@@ -817,6 +912,8 @@ components:
     CourseUpdate:
       type: object
       properties:
+        nameTranslations:
+          $ref: "#/components/schemas/NameTranslations"
         courseCode:
           type: string
         courseName:
@@ -1021,6 +1118,8 @@ components:
       type: object
       required: [id, courseId, courseName, topic, question, optionA, optionB, optionC, optionD, correctAnswer, difficulty, createdAt]
       properties:
+        translations:
+          $ref: "#/components/schemas/Translations"
         id:
           type: integer
         courseId:
@@ -1063,6 +1162,8 @@ components:
       type: object
       required: [courseId, topic, question, optionA, optionB, optionC, optionD, correctAnswer, difficulty]
       properties:
+        translations:
+          $ref: "#/components/schemas/Translations"
         courseId:
           type: integer
         topic:
@@ -1097,6 +1198,8 @@ components:
     QuestionUpdate:
       type: object
       properties:
+        translations:
+          $ref: "#/components/schemas/Translations"
         topic:
           type: string
         question:
@@ -1141,6 +1244,8 @@ components:
       type: object
       required: [topic, question, correctAnswer, difficulty]
       properties:
+        translations:
+          $ref: "#/components/schemas/Translations"
         topic:
           type: string
         question:
@@ -1207,6 +1312,8 @@ components:
       type: object
       required: [id, topic, question, optionA, optionB, optionC, optionD]
       properties:
+        translations:
+          $ref: "#/components/schemas/Translations"
         questionType:
           type: string
           enum: [single, multiple]
@@ -1276,6 +1383,8 @@ components:
       type: object
       required: [questionId, question, selectedAnswer, correctAnswer, isCorrect, topic]
       properties:
+        translations:
+          $ref: "#/components/schemas/Translations"
         questionType:
           type: string
           enum: [single, multiple]

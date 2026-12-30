@@ -86,6 +86,7 @@ router.post("/tests/start", requireStudent, async (req, res): Promise<void> => {
       questionType: q.questionType,
       options: q.options,
       marks: Number(q.marks),
+      translations: q.translations,
       optionA: q.optionA,
       optionB: q.optionB,
       optionC: q.optionC,

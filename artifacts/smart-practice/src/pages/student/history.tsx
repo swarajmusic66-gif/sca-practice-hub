@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { format } from "date-fns";
 import { History, Search, ArrowRight, BookOpen, Clock, Target, ChevronLeft, ChevronRight } from "lucide-react";
 import { useGetTestHistory, getGetTestHistoryQueryKey, useGetMe } from "@workspace/api-client-react";
 
@@ -10,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { useLanguage } from "@/lib/i18n";
 import { 
   Table, 
   TableBody, 
@@ -21,6 +21,7 @@ import {
 
 export default function TestHistory() {
   const { data: user } = useGetMe();
+  const { t, courseName, formatDate } = useLanguage();
   const [page, setPage] = useState(1);
   const limit = 10;
   const offset = (page - 1) * limit;
@@ -43,8 +44,8 @@ export default function TestHistory() {
   const formatDuration = (seconds: number) => {
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
-    if (m === 0) return `${s}s`;
-    return `${m}m ${s}s`;
+    if (m === 0) return t("sec", { s });
+    return t("minSec", { m, s });
   };
 
   return (
@@ -55,14 +56,14 @@ export default function TestHistory() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-primary flex items-center gap-3">
               <History className="h-8 w-8 text-accent" />
-              Test History
+              {t("testHistory")}
             </h1>
-            <p className="text-muted-foreground mt-1">Review your past practice sessions and track progress</p>
+            <p className="text-muted-foreground mt-1">{t("historySubtitle")}</p>
           </div>
           
           <Button asChild className="bg-primary hover:bg-primary/90">
             <Link href="/test">
-              <BookOpen className="h-4 w-4 mr-2" /> Start New Test
+              <BookOpen className="h-4 w-4 mr-2" /> {t("startNew")}
             </Link>
           </Button>
         </div>
@@ -71,12 +72,12 @@ export default function TestHistory() {
           <CardHeader className="bg-muted/20 border-b pb-4">
             <div className="flex justify-between items-center">
               <div>
-                <CardTitle>All Attempts</CardTitle>
-                <CardDescription>Showing {attempts.length} of {total} total attempts</CardDescription>
+                <CardTitle>{t("allAttempts")}</CardTitle>
+                <CardDescription>{t("showing", { shown: attempts.length, total })}</CardDescription>
               </div>
               <div className="relative w-64 hidden sm:block">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input type="search" placeholder="Search by course..." className="pl-9 bg-background" />
+                <Input type="search" placeholder={t("searchCourse")} className="pl-9 bg-background" />
               </div>
             </div>
           </CardHeader>
@@ -92,12 +93,12 @@ export default function TestHistory() {
                 <div className="bg-muted h-20 w-20 rounded-full flex items-center justify-center mx-auto mb-4">
                   <History className="h-10 w-10 text-muted-foreground opacity-50" />
                 </div>
-                <h3 className="text-lg font-semibold mb-2">No history found</h3>
+                <h3 className="text-lg font-semibold mb-2">{t("noHistory")}</h3>
                 <p className="text-muted-foreground max-w-md mx-auto mb-6">
-                  You haven't taken any practice tests yet. Start a test to begin building your history.
+                  {t("noHistoryHint")}
                 </p>
                 <Button asChild>
-                  <Link href="/test">Take Your First Test</Link>
+                  <Link href="/test">{t("firstTest")}</Link>
                 </Button>
               </div>
             ) : (
@@ -107,25 +108,25 @@ export default function TestHistory() {
                   <Table>
                     <TableHeader className="bg-muted/10">
                       <TableRow>
-                        <TableHead className="w-[100px]">ID</TableHead>
-                        <TableHead>Course</TableHead>
-                        <TableHead>Date & Time</TableHead>
-                        <TableHead className="text-center">Score</TableHead>
-                        <TableHead className="text-center">Status</TableHead>
-                        <TableHead>Duration</TableHead>
-                        <TableHead className="text-right">Action</TableHead>
+                        <TableHead className="w-[100px]">{t("id")}</TableHead>
+                        <TableHead>{t("course")}</TableHead>
+                        <TableHead>{t("dateTime")}</TableHead>
+                        <TableHead className="text-center">{t("score")}</TableHead>
+                        <TableHead className="text-center">{t("status")}</TableHead>
+                        <TableHead>{t("duration")}</TableHead>
+                        <TableHead className="text-right">{t("action")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {attempts.map((attempt) => (
                         <TableRow key={attempt.id} className="hover:bg-muted/50 cursor-pointer group" onClick={() => window.location.href = `/result/${attempt.id}`}>
                           <TableCell className="font-mono text-xs text-muted-foreground">#{attempt.id}</TableCell>
-                          <TableCell className="font-medium">{attempt.courseName}</TableCell>
+                          <TableCell className="font-medium">{courseName(attempt.courseId, attempt.courseName)}</TableCell>
                           <TableCell>
                             <div className="text-sm">
-                              {format(new Date(attempt.completedAt), "MMM d, yyyy")}
+                              {formatDate(attempt.completedAt, "date")}
                               <span className="text-xs text-muted-foreground block">
-                                {format(new Date(attempt.completedAt), "h:mm a")}
+                                {formatDate(attempt.completedAt, "time")}
                               </span>
                             </div>
                           </TableCell>
@@ -135,7 +136,7 @@ export default function TestHistory() {
                           </TableCell>
                           <TableCell className="text-center">
                             <Badge variant={attempt.percentage >= 40 ? "success" : "destructive"} className="px-3">
-                              {attempt.percentage >= 40 ? 'PASS' : 'FAIL'}
+                              {attempt.percentage >= 40 ? t("pass") : t("fail")}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-muted-foreground flex items-center gap-1.5 pt-6">
@@ -145,7 +146,7 @@ export default function TestHistory() {
                           <TableCell className="text-right">
                             <Button variant="ghost" size="sm" asChild className="group-hover:text-primary group-hover:bg-primary/10">
                               <Link href={`/result/${attempt.id}`}>
-                                View <ArrowRight className="ml-1.5 h-4 w-4" />
+                                {t("view")} <ArrowRight className="ml-1.5 h-4 w-4" />
                               </Link>
                             </Button>
                           </TableCell>
@@ -162,9 +163,9 @@ export default function TestHistory() {
                       <div className="flex justify-between items-start">
                         <div>
                           <Badge variant="outline" className="mb-2 text-[10px]">#{attempt.id}</Badge>
-                          <h4 className="font-bold">{attempt.courseName}</h4>
+                          <h4 className="font-bold">{courseName(attempt.courseId, attempt.courseName)}</h4>
                           <p className="text-xs text-muted-foreground mt-1">
-                            {format(new Date(attempt.completedAt), "MMM d, yyyy • h:mm a")}
+                            {formatDate(attempt.completedAt, "dateTime")}
                           </p>
                         </div>
                         <Badge variant={attempt.percentage >= 40 ? "success" : "destructive"}>
@@ -182,7 +183,7 @@ export default function TestHistory() {
                           <span>{formatDuration(attempt.durationSeconds)}</span>
                         </div>
                         <Button variant="link" size="sm" asChild className="h-auto p-0">
-                          <Link href={`/result/${attempt.id}`}>Details</Link>
+                          <Link href={`/result/${attempt.id}`}>{t("details")}</Link>
                         </Button>
                       </div>
                     </div>
@@ -193,7 +194,7 @@ export default function TestHistory() {
                 {totalPages > 1 && (
                   <div className="p-4 border-t flex items-center justify-between bg-muted/10">
                     <p className="text-sm text-muted-foreground">
-                      Page {page} of {totalPages}
+                      {t("pageOf", { n: page, total: totalPages })}
                     </p>
                     <div className="flex gap-2">
                       <Button 
@@ -202,7 +203,7 @@ export default function TestHistory() {
                         onClick={() => setPage(p => Math.max(1, p - 1))}
                         disabled={page === 1}
                       >
-                        <ChevronLeft className="h-4 w-4 mr-1" /> Prev
+                        <ChevronLeft className="h-4 w-4 mr-1" /> {t("prev")}
                       </Button>
                       <Button 
                         variant="outline" 
@@ -210,7 +211,7 @@ export default function TestHistory() {
                         onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                         disabled={page === totalPages}
                       >
-                        Next <ChevronRight className="h-4 w-4 ml-1" />
+                        {t("next")} <ChevronRight className="h-4 w-4 ml-1" />
                       </Button>
                     </div>
                   </div>

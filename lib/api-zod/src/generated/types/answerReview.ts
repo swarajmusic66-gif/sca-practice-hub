@@ -6,8 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AnswerReviewQuestionType } from './answerReviewQuestionType';
+import type { Translations } from './translations';
 
 export interface AnswerReview {
+  translations?: Translations | null;
   questionType?: AnswerReviewQuestionType;
   /** @nullable */
   options?: string[] | null;

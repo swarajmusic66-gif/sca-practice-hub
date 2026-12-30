@@ -7,8 +7,10 @@
  */
 import type { QuestionUpdateDifficulty } from './questionUpdateDifficulty';
 import type { QuestionUpdateQuestionType } from './questionUpdateQuestionType';
+import type { Translations } from './translations';
 
 export interface QuestionUpdate {
+  translations?: Translations | null;
   topic?: string;
   question?: string;
   optionA?: string;

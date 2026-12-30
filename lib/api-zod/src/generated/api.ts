@@ -90,6 +90,10 @@ export const ListCoursesQueryParams = zod.object({
 })
 
 export const ListCoursesResponseItem = zod.object({
+  "nameTranslations": zod.object({
+  "hi": zod.string().optional(),
+  "mr": zod.string().optional()
+}).nullish(),
   "id": zod.number(),
   "courseCode": zod.string(),
   "courseName": zod.string(),
@@ -108,6 +112,10 @@ export const ListCoursesResponse = zod.array(ListCoursesResponseItem)
  * @summary Create a new course (admin)
  */
 export const CreateCourseBody = zod.object({
+  "nameTranslations": zod.object({
+  "hi": zod.string().optional(),
+  "mr": zod.string().optional()
+}).nullish(),
   "courseCode": zod.string(),
   "courseName": zod.string(),
   "description": zod.string().optional(),
@@ -117,6 +125,10 @@ export const CreateCourseBody = zod.object({
 })
 
 export const CreateCourseResponse = zod.object({
+  "nameTranslations": zod.object({
+  "hi": zod.string().optional(),
+  "mr": zod.string().optional()
+}).nullish(),
   "id": zod.number(),
   "courseCode": zod.string(),
   "courseName": zod.string(),
@@ -138,6 +150,10 @@ export const GetCourseParams = zod.object({
 })
 
 export const GetCourseResponse = zod.object({
+  "nameTranslations": zod.object({
+  "hi": zod.string().optional(),
+  "mr": zod.string().optional()
+}).nullish(),
   "id": zod.number(),
   "courseCode": zod.string(),
   "courseName": zod.string(),
@@ -159,6 +175,10 @@ export const UpdateCourseParams = zod.object({
 })
 
 export const UpdateCourseBody = zod.object({
+  "nameTranslations": zod.object({
+  "hi": zod.string().optional(),
+  "mr": zod.string().optional()
+}).nullish(),
   "courseCode": zod.string().optional(),
   "courseName": zod.string().optional(),
   "description": zod.string().optional(),
@@ -168,6 +188,10 @@ export const UpdateCourseBody = zod.object({
 })
 
 export const UpdateCourseResponse = zod.object({
+  "nameTranslations": zod.object({
+  "hi": zod.string().optional(),
+  "mr": zod.string().optional()
+}).nullish(),
   "id": zod.number(),
   "courseCode": zod.string(),
   "courseName": zod.string(),
@@ -456,6 +480,18 @@ export const ListQuestionsQueryParams = zod.object({
 
 export const ListQuestionsResponse = zod.object({
   "questions": zod.array(zod.object({
+  "translations": zod.object({
+  "hi": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional(),
+  "mr": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional()
+}).nullish(),
   "id": zod.number(),
   "courseId": zod.number(),
   "courseName": zod.string(),
@@ -481,6 +517,18 @@ export const ListQuestionsResponse = zod.object({
  * @summary Add a question to a course (admin)
  */
 export const CreateQuestionBody = zod.object({
+  "translations": zod.object({
+  "hi": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional(),
+  "mr": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional()
+}).nullish(),
   "courseId": zod.number(),
   "topic": zod.string(),
   "question": zod.string(),
@@ -497,6 +545,18 @@ export const CreateQuestionBody = zod.object({
 })
 
 export const CreateQuestionResponse = zod.object({
+  "translations": zod.object({
+  "hi": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional(),
+  "mr": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional()
+}).nullish(),
   "id": zod.number(),
   "courseId": zod.number(),
   "courseName": zod.string(),
@@ -522,6 +582,18 @@ export const CreateQuestionResponse = zod.object({
 export const BulkUploadQuestionsBody = zod.object({
   "courseId": zod.number(),
   "questions": zod.array(zod.object({
+  "translations": zod.object({
+  "hi": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional(),
+  "mr": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional()
+}).nullish(),
   "topic": zod.string(),
   "question": zod.string(),
   "questionType": zod.enum(['single', 'multiple']).optional(),
@@ -552,6 +624,18 @@ export const UpdateQuestionParams = zod.object({
 })
 
 export const UpdateQuestionBody = zod.object({
+  "translations": zod.object({
+  "hi": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional(),
+  "mr": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional()
+}).nullish(),
   "topic": zod.string().optional(),
   "question": zod.string().optional(),
   "optionA": zod.string().optional(),
@@ -567,6 +651,18 @@ export const UpdateQuestionBody = zod.object({
 })
 
 export const UpdateQuestionResponse = zod.object({
+  "translations": zod.object({
+  "hi": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional(),
+  "mr": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional()
+}).nullish(),
   "id": zod.number(),
   "courseId": zod.number(),
   "courseName": zod.string(),
@@ -599,6 +695,42 @@ export const DeleteQuestionResponse = zod.object({
 
 
 /**
+ * @summary The student's chosen language and the ones their course supports
+ */
+export const GetLanguageResponse = zod.object({
+  "language": zod.enum(['en', 'hi', 'mr']),
+  "available": zod.array(zod.enum(['en', 'hi', 'mr'])),
+  "courses": zod.array(zod.object({
+  "id": zod.number(),
+  "names": zod.object({
+  "hi": zod.string().optional(),
+  "mr": zod.string().optional()
+}).nullable()
+}))
+})
+
+
+/**
+ * @summary Remember the student's language
+ */
+export const SetLanguageBody = zod.object({
+  "language": zod.enum(['en', 'hi', 'mr'])
+})
+
+export const SetLanguageResponse = zod.object({
+  "language": zod.enum(['en', 'hi', 'mr']),
+  "available": zod.array(zod.enum(['en', 'hi', 'mr'])),
+  "courses": zod.array(zod.object({
+  "id": zod.number(),
+  "names": zod.object({
+  "hi": zod.string().optional(),
+  "mr": zod.string().optional()
+}).nullable()
+}))
+})
+
+
+/**
  * @summary Start a new practice test for the logged-in student
  */
 export const startTestBodyQuestionCountDefault = 50;
@@ -612,6 +744,18 @@ export const StartTestResponse = zod.object({
   "courseId": zod.number(),
   "courseName": zod.string(),
   "questions": zod.array(zod.object({
+  "translations": zod.object({
+  "hi": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional(),
+  "mr": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional()
+}).nullish(),
   "questionType": zod.enum(['single', 'multiple']).optional(),
   "options": zod.array(zod.string()).nullish(),
   "marks": zod.number().optional(),
@@ -660,6 +804,18 @@ export const SubmitTestResponse = zod.object({
   "durationSeconds": zod.number(),
   "completedAt": zod.coerce.date(),
   "answers": zod.array(zod.object({
+  "translations": zod.object({
+  "hi": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional(),
+  "mr": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional()
+}).nullish(),
   "questionType": zod.enum(['single', 'multiple']).optional(),
   "options": zod.array(zod.string()).nullish(),
   "marks": zod.number().optional(),
@@ -724,6 +880,18 @@ export const GetTestAttemptResponse = zod.object({
   "durationSeconds": zod.number(),
   "completedAt": zod.coerce.date(),
   "answers": zod.array(zod.object({
+  "translations": zod.object({
+  "hi": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional(),
+  "mr": zod.object({
+  "topic": zod.string(),
+  "question": zod.string(),
+  "options": zod.array(zod.string())
+}).optional()
+}).nullish(),
   "questionType": zod.enum(['single', 'multiple']).optional(),
   "options": zod.array(zod.string()).nullish(),
   "marks": zod.number().optional(),

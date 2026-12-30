@@ -33,6 +33,7 @@ export function reviewRow(q: Question, selected: string | null, stored?: { isCor
     question: q.question,
     questionType: q.questionType as "single" | "multiple",
     options: q.options,
+    translations: q.translations,
     optionA: q.optionA,
     optionB: q.optionB,
     optionC: q.optionC,

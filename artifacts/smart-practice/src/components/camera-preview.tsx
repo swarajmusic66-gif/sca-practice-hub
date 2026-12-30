@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { VideoOff } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 
 /**
  * Floating self-view shown during a test. The stream stays in the browser:
  * nothing is recorded, stored or uploaded. Drag it to move it.
  */
 export function CameraPreview() {
+  const { t } = useLanguage();
   const boxRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -57,7 +59,7 @@ export function CameraPreview() {
     <div
         ref={boxRef}
         data-testid="camera-preview"
-        title="Drag to move"
+        title={t("dragToMove")}
         className="fixed top-[5px] right-2 md:top-[76px] md:right-[calc(max(0px,(100%_-_80rem)/2)+4rem)] z-40 w-[72px] md:w-40 aspect-[4/3] overflow-hidden rounded-xl border-2 border-card bg-neutral-900 shadow-lg cursor-move touch-none select-none"
         style={pos ? { left: pos.left, top: pos.top, right: "auto", bottom: "auto" } : undefined}
         onPointerDown={(e) => {
@@ -76,13 +78,13 @@ export function CameraPreview() {
         {status !== "on" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-white text-xs">
             {status === "starting" ? (
-              <span>Starting camera…</span>
+              <span>{t("startingCamera")}</span>
             ) : (
               <>
                 <VideoOff className="h-4 w-4" />
-                <span>Camera off</span>
+                <span>{t("cameraOff")}</span>
                 <button type="button" className="underline cursor-pointer" onClick={() => setAttempt((n) => n + 1)}>
-                  Retry
+                  {t("retry")}
                 </button>
               </>
             )}

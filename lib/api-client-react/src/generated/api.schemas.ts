@@ -5,6 +5,52 @@
  * MS-CIT Smart Practice Portal API
  * OpenAPI spec version: 0.1.0
  */
+export interface QuestionTranslation {
+  topic: string;
+  question: string;
+  options: string[];
+}
+
+/**
+ * @nullable
+ */
+export type Translations = {
+  hi?: QuestionTranslation;
+  mr?: QuestionTranslation;
+} | null;
+
+/**
+ * @nullable
+ */
+export type NameTranslations = {
+  hi?: string;
+  mr?: string;
+} | null;
+
+export type Language = typeof Language[keyof typeof Language];
+
+
+export const Language = {
+  en: 'en',
+  hi: 'hi',
+  mr: 'mr',
+} as const;
+
+export interface LanguageInput {
+  language: Language;
+}
+
+export type LanguageStateCoursesItem = {
+  id: number;
+  names: NameTranslations | null;
+};
+
+export interface LanguageState {
+  language: Language;
+  available: Language[];
+  courses: LanguageStateCoursesItem[];
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -74,6 +120,7 @@ export const CourseStatus = {
 } as const;
 
 export interface Course {
+  nameTranslations?: NameTranslations | null;
   id: number;
   courseCode: string;
   courseName: string;
@@ -98,6 +145,7 @@ export const CourseInputStatus = {
 } as const;
 
 export interface CourseInput {
+  nameTranslations?: NameTranslations | null;
   courseCode: string;
   courseName: string;
   description?: string;
@@ -115,6 +163,7 @@ export const CourseUpdateStatus = {
 } as const;
 
 export interface CourseUpdate {
+  nameTranslations?: NameTranslations | null;
   courseCode?: string;
   courseName?: string;
   description?: string;
@@ -263,6 +312,7 @@ export const QuestionDifficulty = {
 } as const;
 
 export interface Question {
+  translations?: Translations | null;
   id: number;
   courseId: number;
   courseName: string;
@@ -300,6 +350,7 @@ export const QuestionInputDifficulty = {
 } as const;
 
 export interface QuestionInput {
+  translations?: Translations | null;
   courseId: number;
   topic: string;
   question: string;
@@ -334,6 +385,7 @@ export const QuestionUpdateDifficulty = {
 } as const;
 
 export interface QuestionUpdate {
+  translations?: Translations | null;
   topic?: string;
   question?: string;
   optionA?: string;
@@ -372,6 +424,7 @@ export const BulkQuestionItemDifficulty = {
 } as const;
 
 export interface BulkQuestionItem {
+  translations?: Translations | null;
   topic: string;
   question: string;
   questionType?: BulkQuestionItemQuestionType;
@@ -411,6 +464,7 @@ export const TestQuestionQuestionType = {
 } as const;
 
 export interface TestQuestion {
+  translations?: Translations | null;
   questionType?: TestQuestionQuestionType;
   /** @nullable */
   options?: string[] | null;
@@ -453,6 +507,7 @@ export const AnswerReviewQuestionType = {
 } as const;
 
 export interface AnswerReview {
+  translations?: Translations | null;
   questionType?: AnswerReviewQuestionType;
   /** @nullable */
   options?: string[] | null;

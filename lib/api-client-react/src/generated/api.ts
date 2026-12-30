@@ -36,6 +36,8 @@ import type {
   GetRecentAttemptsParams,
   GetTestHistoryParams,
   HealthStatus,
+  LanguageInput,
+  LanguageState,
   ListCoursesParams,
   ListQuestionsParams,
   ListStudentsParams,
@@ -1929,6 +1931,153 @@ export const useDeleteQuestion = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getDeleteQuestionMutationOptions(options));
+    }
+
+export const getGetLanguageUrl = () => {
+
+
+
+
+  return `/api/language`
+}
+
+/**
+ * @summary The student's chosen language and the ones their course supports
+ */
+export const getLanguage = async ( options?: RequestInit): Promise<LanguageState> => {
+
+  return customFetch<LanguageState>(getGetLanguageUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLanguageQueryKey = () => {
+    return [
+    `/api/language`
+    ] as const;
+    }
+
+
+export const getGetLanguageQueryOptions = <TData = Awaited<ReturnType<typeof getLanguage>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLanguage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLanguageQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLanguage>>> = ({ signal }) => getLanguage({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLanguage>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetLanguageQueryResult = NonNullable<Awaited<ReturnType<typeof getLanguage>>>
+export type GetLanguageQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary The student's chosen language and the ones their course supports
+ */
+
+export function useGetLanguage<TData = Awaited<ReturnType<typeof getLanguage>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLanguage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetLanguageQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSetLanguageUrl = () => {
+
+
+
+
+  return `/api/language`
+}
+
+/**
+ * @summary Remember the student's language
+ */
+export const setLanguage = async (languageInput: LanguageInput, options?: RequestInit): Promise<LanguageState> => {
+
+  return customFetch<LanguageState>(getSetLanguageUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(languageInput)
+  }
+);}
+
+
+
+
+export const getSetLanguageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setLanguage>>, TError,{data: BodyType<LanguageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setLanguage>>, TError,{data: BodyType<LanguageInput>}, TContext> => {
+
+const mutationKey = ['setLanguage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setLanguage>>, {data: BodyType<LanguageInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  setLanguage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetLanguageMutationResult = NonNullable<Awaited<ReturnType<typeof setLanguage>>>
+    export type SetLanguageMutationBody = BodyType<LanguageInput>
+    export type SetLanguageMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Remember the student's language
+ */
+export const useSetLanguage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setLanguage>>, TError,{data: BodyType<LanguageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setLanguage>>,
+        TError,
+        {data: BodyType<LanguageInput>},
+        TContext
+      > => {
+      return useMutation(getSetLanguageMutationOptions(options));
     }
 
 export const getStartTestUrl = () => {

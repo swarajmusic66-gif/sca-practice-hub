@@ -1,6 +1,7 @@
 import { pgTable, serial, text, timestamp, integer, jsonb, numeric, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+import type { QuestionTranslations } from "./translations";
 
 export const questionsTable = pgTable("questions", {
   id: serial("id").primaryKey(),
@@ -18,6 +19,8 @@ export const questionsTable = pgTable("questions", {
   options: jsonb("options").$type<string[]>(),
   marks: numeric("marks", { precision: 6, scale: 2 }).notNull().default("1"),
   partialMarking: boolean("partial_marking").notNull().default(false),
+  // Hindi and Marathi wording. Answers, marks and the question ID are shared with English.
+  translations: jsonb("translations").$type<QuestionTranslations>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

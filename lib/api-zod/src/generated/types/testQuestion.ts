@@ -6,8 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { TestQuestionQuestionType } from './testQuestionQuestionType';
+import type { Translations } from './translations';
 
 export interface TestQuestion {
+  translations?: Translations | null;
   questionType?: TestQuestionQuestionType;
   /** @nullable */
   options?: string[] | null;

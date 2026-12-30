@@ -16,12 +16,23 @@ import { Label } from "@/components/ui/label";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { CameraPreview } from "@/components/camera-preview";
+import { useLanguage, localizeQuestion, LANGUAGE_NAMES } from "@/lib/i18n";
+import { LanguageSelect, LanguageNotice } from "@/components/language-select";
 
 type AnswerState = Record<number, string>;
 
 export default function TestPage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { t, lang, courseName, setLanguage } = useLanguage();
+  // Test start and submit finish later, so their messages read the language through a ref.
+  const tRef = useRef(t);
+  tRef.current = t;
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  // Server messages are English only.
+  const serverMessage = (error: any, fallback: "notEnough" | "tryAgain") =>
+    (langRef.current === "en" && (error?.data?.error || error?.message)) || tRef.current(fallback);
   
   const [session, setSession] = useState<TestSession | null>(null);
   const [answers, setAnswers] = useState<AnswerState>({});
@@ -38,8 +49,8 @@ export default function TestPage() {
       },
       onError: (error) => {
         toast({
-          title: "Failed to start test",
-          description: (error?.data as any)?.error || error?.message || "Not enough questions in bank.",
+          title: tRef.current("startFailed"),
+          description: serverMessage(error, "notEnough"),
           variant: "destructive"
         });
         setLocation("/dashboard");
@@ -50,14 +61,14 @@ export default function TestPage() {
   const submitTest = useSubmitTest({
     mutation: {
       onSuccess: (data) => {
-        toast({ title: "Test submitted successfully!" });
+        toast({ title: tRef.current("submitted") });
         setLocation(`/result/${data.attemptId}`);
       },
       onError: (error) => {
         setIsSubmitting(false);
         toast({
-          title: "Submission failed",
-          description: (error?.data as any)?.error || error?.message || "Please try again.",
+          title: tRef.current("submitFailed"),
+          description: serverMessage(error, "tryAgain"),
           variant: "destructive"
         });
       }
@@ -144,9 +155,9 @@ export default function TestPage() {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
         <Monitor className="h-16 w-16 text-primary animate-pulse mb-6" />
-        <h2 className="text-2xl font-bold mb-2">Preparing your test...</h2>
+        <h2 className="text-2xl font-bold mb-2">{t("preparing")}</h2>
         <p className="text-muted-foreground max-w-md text-center">
-          Loading questions from the course bank. This will only take a moment.
+          {t("preparingHint")}
         </p>
       </div>
     );
@@ -156,11 +167,12 @@ export default function TestPage() {
   const selectedAnswer = answers[currentQuestion.id] || "";
   const answeredCount = Object.keys(answers).length;
   const isMultiple = currentQuestion.questionType === "multiple";
-  const options = (currentQuestion.options ?? [currentQuestion.optionA, currentQuestion.optionB, currentQuestion.optionC, currentQuestion.optionD])
-    .map((text, i) => ({ id: "ABCDEFGH"[i], text }));
+  // Only the wording depends on the language; answers are stored as letters.
+  const wording = localizeQuestion(currentQuestion, lang);
+  const options = (wording?.options ?? []).map((text, i) => ({ id: "ABCDEFGH"[i], text }));
 
   return (
-    <div className="min-h-screen bg-muted/20 flex flex-col">
+    <div className="min-h-screen bg-muted/20 flex flex-col" lang={lang}>
       {/* Test Header */}
       <header className="h-16 border-b bg-card pl-4 pr-[88px] md:px-6 flex items-center justify-between sticky top-0 z-10 shadow-sm">
         <div className="flex items-center gap-4">
@@ -168,8 +180,8 @@ export default function TestPage() {
             <Monitor className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="font-bold text-sm md:text-base leading-tight">{session.courseName} Practice Test</h1>
-            <p className="text-xs text-muted-foreground">Attempt ID: #{session.attemptId}</p>
+            <h1 className="font-bold text-sm md:text-base leading-tight">{t("practiceTest", { course: courseName(session.courseId, session.courseName) })}</h1>
+            <p className="text-xs text-muted-foreground">{t("attemptId", { id: session.attemptId })}</p>
           </div>
         </div>
         
@@ -182,21 +194,21 @@ export default function TestPage() {
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="default" className="hidden md:flex">
-                Submit Test
+                {t("submitTest")}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Submit Practice Test?</AlertDialogTitle>
+                <AlertDialogTitle>{t("submitTitle")}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  You have answered {answeredCount} out of {session.totalQuestions} questions.
-                  Once submitted, you cannot change your answers.
+                  {t("answeredOf", { answered: answeredCount, total: session.totalQuestions })}{" "}
+                  {t("cannotChange")}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Resume Test</AlertDialogCancel>
+                <AlertDialogCancel>{t("resumeTest")}</AlertDialogCancel>
                 <AlertDialogAction onClick={handleSubmit} disabled={isSubmitting}>
-                  {isSubmitting ? "Submitting..." : "Yes, Submit Test"}
+                  {isSubmitting ? t("submitting") : t("yesSubmit")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -208,12 +220,16 @@ export default function TestPage() {
         
         {/* Main Test Area */}
         <main className="flex-1 flex flex-col p-4 md:p-6 overflow-y-auto">
-          <div className="flex items-center justify-between mb-4">
+          <div className="mb-3 space-y-2">
+            <div className="flex justify-end"><LanguageSelect /></div>
+            <LanguageNotice />
+          </div>
+          <div className="flex items-center justify-between gap-2 mb-4">
             <span className="text-sm font-medium text-muted-foreground bg-secondary px-3 py-1 rounded-full">
-              Question {currentIdx + 1} of {session.totalQuestions}
+              {t("questionOf", { n: currentIdx + 1, total: session.totalQuestions })}
             </span>
             <span className="text-sm text-muted-foreground">
-              Topic: {currentQuestion.topic}
+              {wording && t("topic", { topic: wording.topic })}
             </span>
           </div>
 
@@ -221,14 +237,19 @@ export default function TestPage() {
             <CardHeader className="pb-4">
               <CardTitle className="text-lg md:text-xl font-normal leading-relaxed text-foreground">
                 <span className="font-bold mr-2">{currentIdx + 1}.</span> 
-                {currentQuestion.question}
+                {wording ? wording.question : t("questionNotTranslated", { language: LANGUAGE_NAMES[lang] })}
               </CardTitle>
             </CardHeader>
             <CardContent className="flex-1">
-              {isMultiple ? (
-                <div className="space-y-3" role="group" aria-label="Select all correct answers">
+              {!wording ? (
+                <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 space-y-3">
+                  <p>{t("switchHint")}</p>
+                  <Button variant="outline" onClick={() => setLanguage("en")}>{t("switchEnglish")}</Button>
+                </div>
+              ) : isMultiple ? (
+                <div className="space-y-3" role="group" aria-label={t("selectAllLabel")}>
                   <p className="text-sm font-semibold text-primary">
-                    Select all that apply. More than one answer may be correct.
+                    {t("selectAll")}
                   </p>
                   {options.map((option) => {
                     const checked = selectedAnswer.split(",").includes(option.id);
@@ -279,14 +300,14 @@ export default function TestPage() {
                 onClick={handlePrev} 
                 disabled={currentIdx === 0}
               >
-                <ChevronLeft className="h-4 w-4 mr-1" /> Previous
+                <ChevronLeft className="h-4 w-4 mr-1" /> {t("previous")}
               </Button>
               <Button 
                 variant="default" 
                 onClick={handleNext}
                 disabled={currentIdx === session.totalQuestions - 1}
               >
-                Next <ChevronRight className="h-4 w-4 ml-1" />
+                {t("next")} <ChevronRight className="h-4 w-4 ml-1" />
               </Button>
             </CardFooter>
           </Card>
@@ -295,20 +316,20 @@ export default function TestPage() {
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="default" className="w-full" size="lg">
-                  Submit Test
+                  {t("submitTest")}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Submit Practice Test?</AlertDialogTitle>
+                  <AlertDialogTitle>{t("submitTitle")}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    You have answered {answeredCount} out of {session.totalQuestions} questions.
+                    {t("answeredOf", { answered: answeredCount, total: session.totalQuestions })}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Resume</AlertDialogCancel>
+                  <AlertDialogCancel>{t("resume")}</AlertDialogCancel>
                   <AlertDialogAction onClick={handleSubmit} disabled={isSubmitting}>
-                    {isSubmitting ? "Submitting..." : "Submit Test"}
+                    {isSubmitting ? t("submitting") : t("submitTest")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -322,16 +343,16 @@ export default function TestPage() {
           <div aria-hidden className="hidden md:block h-36 shrink-0 border-b" />
           <div className="p-4 border-b">
             <h3 className="font-bold mb-3 flex items-center gap-2">
-              Question Palette
+              {t("palette")}
             </h3>
             <div className="flex gap-4 text-xs">
               <div className="flex items-center gap-1">
                 <div className="w-3 h-3 rounded-sm bg-primary border border-primary"></div>
-                <span>Answered</span>
+                <span>{t("answered")}</span>
               </div>
               <div className="flex items-center gap-1">
                 <div className="w-3 h-3 rounded-sm border border-input bg-background"></div>
-                <span>Not Visited</span>
+                <span>{t("notVisited")}</span>
               </div>
             </div>
           </div>
@@ -370,11 +391,11 @@ export default function TestPage() {
           
           <div className="p-4 border-t bg-muted/20 text-sm">
             <div className="flex justify-between mb-2">
-              <span className="text-muted-foreground">Answered:</span>
+              <span className="text-muted-foreground">{t("answeredCount")}</span>
               <span className="font-bold">{answeredCount}</span>
             </div>
             <div className="flex justify-between mb-2">
-              <span className="text-muted-foreground">Unanswered:</span>
+              <span className="text-muted-foreground">{t("unansweredCount")}</span>
               <span className="font-bold">{session.totalQuestions - answeredCount}</span>
             </div>
           </div>

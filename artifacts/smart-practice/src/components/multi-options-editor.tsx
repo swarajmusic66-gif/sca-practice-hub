@@ -1,4 +1,4 @@
-import { useFieldArray, useWatch, type Control } from "react-hook-form";
+import { useWatch, type Control, type UseFieldArrayReturn } from "react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -10,8 +10,9 @@ import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/f
 export const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
 /** Options, correct answers and marking for a Multiple Select MCQ. */
-export function MultiOptionsEditor({ control }: { control: Control<any> }) {
-  const { fields, append, remove } = useFieldArray({ control, name: "options" });
+export function MultiOptionsEditor({ control, list }: { control: Control<any>; list: UseFieldArrayReturn<any> }) {
+  // The list is owned by the form so the translation boxes always match it.
+  const { fields, append, remove } = list;
   const options: { correct: boolean }[] = useWatch({ control, name: "options" }) ?? [];
 
   return (
@@ -56,7 +57,7 @@ export function MultiOptionsEditor({ control }: { control: Control<any> }) {
           </Button>
         </div>
       ))}
-      <Button type="button" variant="outline" size="sm" disabled={fields.length >= 8} onClick={() => append({ text: "", correct: false })}>
+      <Button type="button" variant="outline" size="sm" disabled={fields.length >= 8} onClick={() => append({ text: "", correct: false, hi: "", mr: "" })}>
         <Plus className="h-4 w-4 mr-1" /> Add Option
       </Button>
 

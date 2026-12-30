@@ -53,6 +53,7 @@ router.post("/courses", requireAdmin, async (req, res): Promise<void> => {
     duration: parsed.data.duration ?? null,
     status: parsed.data.status ?? "active",
     trainerName: parsed.data.trainerName ?? null,
+    nameTranslations: parsed.data.nameTranslations ?? null,
   }).returning();
 
   res.status(201).json({ ...course, questionCount: 0, studentCount: 0 });
@@ -87,6 +88,7 @@ router.patch("/courses/:id", requireAdmin, async (req, res): Promise<void> => {
   if (parsed.data.duration !== undefined) updates.duration = parsed.data.duration;
   if (parsed.data.status !== undefined) updates.status = parsed.data.status;
   if (parsed.data.trainerName !== undefined) updates.trainerName = parsed.data.trainerName;
+  if (parsed.data.nameTranslations !== undefined) updates.nameTranslations = parsed.data.nameTranslations;
 
   const [course] = await db.update(coursesTable).set(updates).where(eq(coursesTable.id, id)).returning();
   if (!course) { res.status(404).json({ error: "Course not found" }); return; }

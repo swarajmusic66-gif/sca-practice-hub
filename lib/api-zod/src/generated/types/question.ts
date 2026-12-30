@@ -7,8 +7,10 @@
  */
 import type { QuestionDifficulty } from './questionDifficulty';
 import type { QuestionQuestionType } from './questionQuestionType';
+import type { Translations } from './translations';
 
 export interface Question {
+  translations?: Translations | null;
   id: number;
   courseId: number;
   courseName: string;

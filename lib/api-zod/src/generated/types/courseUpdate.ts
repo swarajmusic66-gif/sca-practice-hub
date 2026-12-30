@@ -6,8 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CourseUpdateStatus } from './courseUpdateStatus';
+import type { NameTranslations } from './nameTranslations';
 
 export interface CourseUpdate {
+  nameTranslations?: NameTranslations | null;
   courseCode?: string;
   courseName?: string;
   description?: string;

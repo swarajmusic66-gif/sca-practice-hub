@@ -1,6 +1,7 @@
-import { pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+import type { NameTranslations } from "./translations";
 
 export const coursesTable = pgTable("courses", {
   id: serial("id").primaryKey(),
@@ -10,6 +11,7 @@ export const coursesTable = pgTable("courses", {
   duration: text("duration"),
   status: text("status").notNull().default("active"),
   trainerName: text("trainer_name"),
+  nameTranslations: jsonb("name_translations").$type<NameTranslations>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

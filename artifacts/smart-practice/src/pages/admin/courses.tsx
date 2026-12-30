@@ -79,6 +79,8 @@ const courseSchema = z.object({
   description: z.string().optional(),
   duration: z.string().optional(),
   trainerName: z.string().optional(),
+  nameHi: z.string().optional(),
+  nameMr: z.string().optional(),
   status: z.enum(["active", "inactive"]),
 });
 
@@ -151,6 +153,8 @@ export default function AdminCourses() {
       description: "",
       duration: "",
       trainerName: "",
+      nameHi: "",
+      nameMr: "",
       status: "active",
     },
   });
@@ -164,6 +168,8 @@ export default function AdminCourses() {
         description: editingCourse.description || "",
         duration: editingCourse.duration || "",
         trainerName: editingCourse.trainerName || "",
+        nameHi: editingCourse.nameTranslations?.hi || "",
+        nameMr: editingCourse.nameTranslations?.mr || "",
         status: editingCourse.status,
       });
     } else {
@@ -173,12 +179,15 @@ export default function AdminCourses() {
         description: "",
         duration: "",
         trainerName: "",
+        nameHi: "",
+        nameMr: "",
         status: "active",
       });
     }
   }, [editingCourse, form]);
 
-  const onSubmit = (data: CourseFormValues) => {
+  const onSubmit = ({ nameHi, nameMr, ...values }: CourseFormValues) => {
+    const data = { ...values, nameTranslations: { hi: nameHi?.trim() ?? "", mr: nameMr?.trim() ?? "" } };
     if (editingCourse) {
       updateMutation.mutate({ id: editingCourse.id, data });
     } else {
@@ -388,6 +397,24 @@ export default function AdminCourses() {
                     </FormItem>
                   )}
                 />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {([["nameHi", "Course Name in Hindi"], ["nameMr", "Course Name in Marathi"]] as const).map(([name, label]) => (
+                    <FormField
+                      key={name}
+                      control={form.control as any}
+                      name={name}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{label}</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  ))}
+                </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <FormField

@@ -3,6 +3,7 @@ import { eq, and, ilike, sql } from "drizzle-orm";
 import { db, questionsTable, coursesTable } from "@workspace/db";
 import { CreateQuestionBody, UpdateQuestionBody, BulkUploadQuestionsBody } from "@workspace/api-zod";
 import { requireAdmin } from "../middlewares/requireAuth";
+import { cleanTranslations, optionCount } from "../lib/translations";
 
 const router: IRouter = Router();
 
@@ -122,11 +123,14 @@ router.post("/questions/bulk-upload", requireAdmin, async (req, res): Promise<vo
         ...item, questionType, correctAnswer, options, optionA, optionB, optionC, optionD,
       });
       if (!columns) throw new Error(error);
+      const translated = cleanTranslations(item.translations, optionCount(columns));
+      if (!translated.translations) throw new Error(translated.error);
       await db.insert(questionsTable).values({
         courseId: courseId,
         topic: questions[i].topic,
         question: questions[i].question,
         difficulty: questions[i].difficulty,
+        translations: translated.translations,
         ...columns,
       });
       inserted++;
@@ -148,6 +152,8 @@ router.post("/questions", requireAdmin, async (req, res): Promise<void> => {
 
   const { columns, error } = questionColumns(parsed.data);
   if (!columns) { res.status(400).json({ error }); return; }
+  const translated = cleanTranslations(parsed.data.translations, optionCount(columns));
+  if (!translated.translations) { res.status(400).json({ error: translated.error }); return; }
 
   const [course] = await db.select().from(coursesTable).where(eq(coursesTable.id, parsed.data.courseId)).limit(1);
 
@@ -156,6 +162,7 @@ router.post("/questions", requireAdmin, async (req, res): Promise<void> => {
     topic: parsed.data.topic,
     question: parsed.data.question,
     difficulty: parsed.data.difficulty,
+    translations: translated.translations,
     ...columns,
   }).returning();
 
@@ -176,9 +183,15 @@ router.patch("/questions/:id", requireAdmin, async (req, res): Promise<void> => 
   const { columns, error } = questionColumns({ ...existing, marks: Number(existing.marks), ...parsed.data });
   if (!columns) { res.status(400).json({ error }); return; }
   const { topic, question: text, difficulty } = parsed.data;
+  let translations: typeof existing.translations | undefined;
+  if (parsed.data.translations !== undefined) {
+    const translated = cleanTranslations(parsed.data.translations, optionCount(columns));
+    if (!translated.translations) { res.status(400).json({ error: translated.error }); return; }
+    translations = translated.translations;
+  }
 
   const [question] = await db.update(questionsTable)
-    .set({ topic, question: text, difficulty, ...columns })
+    .set({ topic, question: text, difficulty, translations, ...columns })
     .where(eq(questionsTable.id, id))
     .returning();
 

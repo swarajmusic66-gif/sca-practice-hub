@@ -19,6 +19,7 @@ export const studentsTable = pgTable("students", {
   passwordHash: text("password_hash").notNull(),
   // Encrypted copy so the admin can view it. Null for students created before this column existed.
   passwordEncrypted: text("password_encrypted"),
+  language: text("language"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

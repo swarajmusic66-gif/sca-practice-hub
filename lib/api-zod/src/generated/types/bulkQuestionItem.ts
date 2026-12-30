@@ -7,8 +7,10 @@
  */
 import type { BulkQuestionItemDifficulty } from './bulkQuestionItemDifficulty';
 import type { BulkQuestionItemQuestionType } from './bulkQuestionItemQuestionType';
+import type { Translations } from './translations';
 
 export interface BulkQuestionItem {
+  translations?: Translations | null;
   topic: string;
   question: string;
   questionType?: BulkQuestionItemQuestionType;

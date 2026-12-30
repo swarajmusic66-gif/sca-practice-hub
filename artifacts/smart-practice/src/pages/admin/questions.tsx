@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { 
@@ -71,6 +71,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { MultiOptionsEditor, OPTION_LETTERS } from "@/components/multi-options-editor";
+import { TranslationFields, TRANSLATION_LANGUAGES } from "@/components/translation-fields";
+
+const translationSchema = z.object({
+  topic: z.string(), question: z.string(), a: z.string(), b: z.string(), c: z.string(), d: z.string(),
+});
+const blankTranslation = () => ({ topic: "", question: "", a: "", b: "", c: "", d: "" });
 
 const questionSchema = z.object({
   courseId: z.coerce.number().min(1, "Course selection is required"),
@@ -82,12 +88,27 @@ const questionSchema = z.object({
   optionC: z.string(),
   optionD: z.string(),
   correctAnswer: z.string(),
-  options: z.array(z.object({ text: z.string(), correct: z.boolean() })),
+  options: z.array(z.object({ text: z.string(), correct: z.boolean(), hi: z.string(), mr: z.string() })),
+  tr: z.object({ hi: translationSchema, mr: translationSchema }),
   marks: z.coerce.number(),
   partialMarking: z.boolean(),
   difficulty: z.enum(["easy", "medium", "hard"]),
 }).superRefine((v, ctx) => {
   const fail = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  // A started translation must be complete, so students never see a mix of languages.
+  for (const { code, name } of TRANSLATION_LANGUAGES) {
+    const t = v.tr[code];
+    const fields = [
+      { path: ["tr", code, "topic"], value: t.topic },
+      { path: ["tr", code, "question"], value: t.question },
+      ...(v.questionType === "multiple"
+        ? v.options.map((o, i) => ({ path: ["options", i, code], value: o[code] }))
+        : (["a", "b", "c", "d"] as const).map((k) => ({ path: ["tr", code, k], value: t[k] }))),
+    ];
+    if (fields.some((f) => f.value.trim())) {
+      fields.filter((f) => !f.value.trim()).forEach((f) => fail(f.path, `Complete the ${name} translation or clear it`));
+    }
+  }
   if (v.questionType === "single") {
     (["A", "B", "C", "D"] as const).forEach((l) => {
       if (!v[`option${l}`].trim()) fail([`option${l}`], `Option ${l} is required`);
@@ -111,7 +132,11 @@ const BULK_EXAMPLE = `[
     "optionC": "Cut",
     "optionD": "Undo",
     "correctAnswer": "A",
-    "difficulty": "easy"
+    "difficulty": "easy",
+    "translations": {
+      "hi": { "topic": "वर्ड", "question": "Ctrl+C क्या करता है?", "options": ["कॉपी", "पेस्ट", "कट", "अनडू"] },
+      "mr": { "topic": "वर्ड", "question": "Ctrl+C काय करते?", "options": ["कॉपी", "पेस्ट", "कट", "अनडू"] }
+    }
   },
   {
     "questionType": "multiple",
@@ -125,12 +150,13 @@ const BULK_EXAMPLE = `[
   }
 ]`;
 
-const blankOptions = () => [0, 1, 2, 3].map(() => ({ text: "", correct: false }));
+const blankOption = () => ({ text: "", correct: false, hi: "", mr: "" });
+const blankOptions = () => [0, 1, 2, 3].map(blankOption);
 
 const blankQuestion = (courseId: number): QuestionFormValues => ({
   courseId, topic: "", question: "", questionType: "single",
   optionA: "", optionB: "", optionC: "", optionD: "", correctAnswer: "A",
-  options: blankOptions(), marks: 1, partialMarking: false, difficulty: "medium",
+  options: blankOptions(), tr: { hi: blankTranslation(), mr: blankTranslation() }, marks: 1, partialMarking: false, difficulty: "medium",
 });
 
 const toFormValues = (q: Question): QuestionFormValues => {
@@ -142,15 +168,29 @@ const toFormValues = (q: Question): QuestionFormValues => {
     optionA: q.optionA, optionB: q.optionB, optionC: q.optionC, optionD: q.optionD,
     correctAnswer: multiple ? "A" : q.correctAnswer,
     options: multiple && q.options
-      ? q.options.map((text, i) => ({ text, correct: correct.includes(OPTION_LETTERS[i]) }))
-      : [q.optionA, q.optionB, q.optionC, q.optionD].map((text) => ({ text, correct: false })),
+      ? q.options.map((text, i) => ({
+          text, correct: correct.includes(OPTION_LETTERS[i]),
+          hi: q.translations?.hi?.options[i] ?? "", mr: q.translations?.mr?.options[i] ?? "",
+        }))
+      : [q.optionA, q.optionB, q.optionC, q.optionD].map((text) => ({ ...blankOption(), text })),
+    tr: Object.fromEntries(TRANSLATION_LANGUAGES.map(({ code }) => {
+      const t = q.translations?.[code];
+      const [a = "", b = "", c = "", d = ""] = multiple ? [] : (t?.options ?? []);
+      return [code, { topic: t?.topic ?? "", question: t?.question ?? "", a, b, c, d }];
+    })) as QuestionFormValues["tr"],
     marks: q.marks ?? 1,
     partialMarking: q.partialMarking ?? false,
   };
 };
 
 // What the API stores: multiple-select sends the option list and the correct letters, e.g. "A,C".
-const toPayload = ({ options, ...v }: QuestionFormValues) => {
+const toPayload = ({ options, tr, ...rest }: QuestionFormValues) => {
+  const translated = (code: "hi" | "mr") => ({
+    topic: tr[code].topic,
+    question: tr[code].question,
+    options: rest.questionType === "multiple" ? options.map((o) => o[code]) : [tr[code].a, tr[code].b, tr[code].c, tr[code].d],
+  });
+  const v = { ...rest, translations: { hi: translated("hi"), mr: translated("mr") } };
   if (v.questionType === "single") return { ...v, options: null };
   const text = options.map((o) => o.text.trim());
   return {
@@ -206,6 +246,12 @@ export default function AdminQuestions() {
   });
 
   const questions = questionsData?.questions || [];
+  // The whole course, to show how much is left to translate.
+  const allParams = { courseId: questionParams.courseId, limit: 5000 };
+  const { data: all } = useListQuestions(allParams, {
+    query: { queryKey: getListQuestionsQueryKey(allParams), enabled: courseFilter !== "all" },
+  });
+  const course = courses.find((c) => c.id.toString() === courseFilter);
   const total = questionsData?.total || 0;
   const totalPages = Math.ceil(total / limit);
 
@@ -271,6 +317,7 @@ export default function AdminQuestions() {
     defaultValues: blankQuestion(courseFilter !== "all" ? parseInt(courseFilter) : 0),
   });
   const questionType = form.watch("questionType");
+  const optionList = useFieldArray({ control: form.control, name: "options" });
 
   // Reset form when editing changes
   useEffect(() => {
@@ -397,6 +444,17 @@ export default function AdminQuestions() {
           </CardContent>
         </Card>
 
+        {course && all && (
+          <p className="text-sm text-muted-foreground">
+            {TRANSLATION_LANGUAGES.map(({ code, name }) => {
+              const done = all.questions.filter((x) => x.translations?.[code]).length;
+              const named = !!course.nameTranslations?.[code];
+              const ready = named && all.total > 0 && done === all.total;
+              return `${name}: ${done} of ${all.total} questions translated, course name ${named ? "added" : "missing"}${ready ? " (students can choose it)" : ""}`;
+            }).join(" · ")}
+          </p>
+        )}
+
         {/* Questions Table */}
         <Card className="shadow-sm">
           <CardHeader className="py-4 border-b">
@@ -430,7 +488,7 @@ export default function AdminQuestions() {
                   <div key={q.id} className="p-4 hover:bg-muted/10 transition-colors">
                     <div className="flex justify-between items-start gap-4 mb-2">
                       <div>
-                        <div className="flex items-center gap-2 mb-1">
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
                           <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-wider">{q.topic}</Badge>
                           <Badge 
                             variant="secondary" 
@@ -442,6 +500,11 @@ export default function AdminQuestions() {
                           >
                             {q.difficulty}
                           </Badge>
+                          {TRANSLATION_LANGUAGES.map(({ code, name }) => (
+                            <Badge key={code} variant="outline" className={`text-[10px] ${q.translations?.[code] ? "text-green-700 border-green-300" : "text-muted-foreground"}`}>
+                              {name} {q.translations?.[code] ? "✓" : "missing"}
+                            </Badge>
+                          ))}
                           {q.questionType === "multiple" && (
                             <Badge className="text-[10px] uppercase font-bold tracking-wider">
                               Multiple Select · {q.marks} {q.marks === 1 ? "mark" : "marks"}
@@ -522,7 +585,14 @@ export default function AdminQuestions() {
               </DialogDescription>
             </DialogHeader>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4">
+              <form onSubmit={form.handleSubmit(onSubmit, () => {
+                document.querySelectorAll("[role=dialog] details").forEach((d) => {
+                  if (d.querySelector("[aria-invalid=true]")) (d as HTMLDetailsElement).open = true;
+                });
+                setTimeout(() => document.querySelectorAll<HTMLDetailsElement>("[role=dialog] details").forEach((d) => {
+                  if (d.querySelector("[aria-invalid=true]")) d.open = true;
+                }), 0);
+              })} className="space-y-6 py-4">
                 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <FormField
@@ -632,7 +702,7 @@ export default function AdminQuestions() {
                   
                   {questionType === "multiple" ? (
                     <>
-                      <MultiOptionsEditor control={form.control as any} />
+                      <MultiOptionsEditor control={form.control as any} list={optionList as any} />
                       {form.watch("options").filter((o) => o.correct).length < 2 && (
                         <p className="text-sm font-medium text-destructive">{form.formState.errors.correctAnswer?.message}</p>
                       )}
@@ -682,7 +752,9 @@ export default function AdminQuestions() {
                   )}
                 </div>
 
-                <DialogFooter className="pt-2 sticky bottom-0 bg-background pb-2">
+                <TranslationFields control={form.control as any} optionIds={optionList.fields.map((f) => f.id)} />
+
+                <DialogFooter className="pt-2 sticky -bottom-6 bg-background pb-6 -mb-6">
                   <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)}>
                     Cancel
                   </Button>
